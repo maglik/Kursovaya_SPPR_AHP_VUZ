@@ -329,3 +329,148 @@ class CatalogService:
         with self._uow_factory() as uow:
             uow.reviews.delete(review_id)
             uow.commit()
+
+    # ------------------------------------------------------------------ #
+    # Экспорт / импорт справочника (CSV)
+    # ------------------------------------------------------------------ #
+    def export_programs_csv(self) -> str:
+        """Выгрузить программы магистратуры в CSV (UTF-8, разделитель ;)."""
+        import csv
+        import io
+
+        with self._uow_factory() as uow:
+            programs = uow.programs.list(include_archived=True)
+            universities = {u.id: u for u in uow.universities.list()}
+        buffer = io.StringIO()
+        writer = csv.writer(buffer, delimiter=";", lineterminator="\n")
+        writer.writerow(
+            [
+                "university",
+                "city",
+                "title",
+                "direction",
+                "description",
+                "curriculum",
+                "requirements",
+                "study_form",
+                "duration_years",
+                "tuition_rub",
+                "program_city",
+                "dormitory",
+                "teachers",
+                "career",
+                "url",
+                "archived",
+            ]
+        )
+        for program in programs:
+            university = universities.get(program.university_id)
+            writer.writerow(
+                [
+                    university.name if university else "",
+                    university.city if university else "",
+                    program.title,
+                    program.direction,
+                    program.description,
+                    program.curriculum,
+                    program.requirements,
+                    program.study_form,
+                    program.duration_years,
+                    program.tuition_rub,
+                    program.city,
+                    "1" if program.dormitory else "0",
+                    program.teachers,
+                    program.career,
+                    program.url,
+                    "1" if program.archived else "0",
+                ]
+            )
+        return buffer.getvalue()
+
+    def import_programs_csv(self, text: str) -> dict[str, int]:
+        """Импортировать программы из CSV: существующие обновляются, новые создаются.
+
+        Колонки: university, city, title, direction, description, curriculum,
+        requirements, study_form, duration_years, tuition_rub, program_city,
+        dormitory, teachers, career, url, archived.
+        """
+        import csv
+        import io
+
+        reader = csv.DictReader(io.StringIO(text.lstrip("\ufeff")), delimiter=";")
+        if (
+            not reader.fieldnames
+            or "title" not in reader.fieldnames
+            or "university" not in reader.fieldnames
+        ):
+            raise ValidationError("CSV должен содержать колонки university и title")
+        created = 0
+        updated = 0
+        skipped = 0
+        with self._uow_factory() as uow:
+            universities = {u.name.strip().lower(): u for u in uow.universities.list()}
+            existing = {
+                (p.university_id, p.title.strip().lower()): p
+                for p in uow.programs.list(include_archived=True)
+            }
+            for row in reader:
+                name = (row.get("university") or "").strip()
+                title = (row.get("title") or "").strip()
+                if not name or not title:
+                    skipped += 1
+                    continue
+                university = universities.get(name.lower())
+                if university is None:
+                    university = uow.universities.add(
+                        University(
+                            name=name,
+                            city=(row.get("city") or "").strip(),
+                            rating=4.0,
+                            website=(row.get("url") or "").strip(),
+                        )
+                    )
+                    universities[name.lower()] = university
+                key = (university.id or 0, title.lower())
+                program = existing.get(key)
+                payload = {
+                    "direction": (row.get("direction") or "").strip(),
+                    "description": (row.get("description") or "").strip(),
+                    "curriculum": (row.get("curriculum") or "").strip(),
+                    "requirements": (row.get("requirements") or "").strip(),
+                    "study_form": (row.get("study_form") or "очная").strip(),
+                    "duration_years": float((row.get("duration_years") or "2").replace(",", ".")),
+                    "tuition_rub": int(float((row.get("tuition_rub") or "0").replace(",", "."))),
+                    "city": (row.get("program_city") or row.get("city") or "").strip(),
+                    "dormitory": (row.get("dormitory") or "0").strip() in ("1", "true", "да"),
+                    "teachers": (row.get("teachers") or "").strip(),
+                    "career": (row.get("career") or "").strip(),
+                    "url": (row.get("url") or "").strip(),
+                    "archived": (row.get("archived") or "0").strip() in ("1", "true", "да"),
+                }
+                if program is None:
+                    program = MasterProgram(
+                        university_id=university.id or 0,
+                        title=title,
+                        direction=str(payload["direction"]),
+                        description=str(payload["description"]),
+                        curriculum=str(payload["curriculum"]),
+                        requirements=str(payload["requirements"]),
+                        study_form=str(payload["study_form"]),
+                        duration_years=float(str(payload["duration_years"])),
+                        tuition_rub=int(str(payload["tuition_rub"])),
+                        city=str(payload["city"]),
+                        dormitory=bool(payload["dormitory"]),
+                        teachers=str(payload["teachers"]),
+                        career=str(payload["career"]),
+                        url=str(payload["url"]),
+                        archived=bool(payload["archived"]),
+                    )
+                    program = uow.programs.add(program)
+                    existing[key] = program
+                    created += 1
+                else:
+                    program.update(**payload)
+                    uow.programs.save(program)
+                    updated += 1
+            uow.commit()
+        return {"created": created, "updated": updated, "skipped": skipped}

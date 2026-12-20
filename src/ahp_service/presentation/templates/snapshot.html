@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block content %}
+<p><a href="/tasks/{{ task.id }}/history">← История расчётов</a> · <a href="/tasks/{{ task.id }}/result">Текущий рейтинг</a></p>
+<h1>Снимок расчёта: {{ task.title }}</h1>
+<p class="muted">Сохранён {{ snapshot.created_at.strftime('%d.%m.%Y %H:%M:%S') }} · метод: {{ snapshot.method }}</p>
+
+{% if view.is_consistent %}
+  <div class="alert ok">Все матрицы были согласованы (ОС ≤ 0,1).</div>
+{% else %}
+  <div class="alert error">В снимке есть несогласованные матрицы (ОС &gt; 0,1).</div>
+{% endif %}
+
+<section class="card">
+  <h2>Итоговый рейтинг программ</h2>
+  <div class="bars">
+    {% for row in view.rows %}
+    <div class="bar-row">
+      <div class="bar-label"><strong>{{ row.rank }}. {{ row.alternative_name }}</strong></div>
+      <div class="bar-track"><div class="bar-fill" style="width: {{ (row.score * 100) | round(1) }}%"></div></div>
+      <div class="bar-value">{{ row.score | num(4) }} <span class="muted">({{ row.score | percent }})</span></div>
+    </div>
+    {% endfor %}
+  </div>
+  <table class="table">
+    <thead><tr><th>Место</th><th>Программа</th><th>Глобальный приоритет</th>{% for code in task.criteria %}<th>{{ criteria_meta[code].name if code in criteria_meta else code }}</th>{% endfor %}</tr></thead>
+    <tbody>
+    {% for row in view.rows %}
+      <tr>
+        <td>{{ row.rank }}</td>
+        <td><strong>{{ row.alternative_name }}</strong></td>
+        <td>{{ row.score | num(4) }}</td>
+        {% for code in task.criteria %}<td>{{ row.contributions.get(code, 0) | num(4) }}</td>{% endfor %}
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+<section class="card">
+  <h2>Веса критериев и согласованность</h2>
+  <p>Матрица критериев: λ<sub>max</sub> = {{ view.criteria_consistency.lambda_max | num(4) }},
+     ИС = {{ view.criteria_consistency.consistency_index | num(4) }},
+     ОС = {{ view.criteria_consistency.consistency_ratio | num(4) }}
+     — {% if view.criteria_consistency.is_consistent %}<span class="badge ok">согласована</span>{% else %}<span class="badge danger">не согласована</span>{% endif %}</p>
+  <table class="table">
+    <thead><tr><th>Критерий</th><th>Вес</th><th>ОС матрицы альтернатив</th><th>Статус</th></tr></thead>
+    <tbody>
+    {% for code in task.criteria %}
+      {% set report = view.local_consistency[code] %}
+      <tr>
+        <td>{{ criteria_meta[code].name if code in criteria_meta else code }}</td>
+        <td>{{ view.criteria_weights.get(code, 0) | num(4) }}</td>
+        <td>{{ report.consistency_ratio | num(4) }}</td>
+        <td>{% if report.is_consistent %}<span class="badge ok">согласована</span>{% else %}<span class="badge danger">не согласована</span>{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

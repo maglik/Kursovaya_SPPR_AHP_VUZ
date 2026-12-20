@@ -59,6 +59,7 @@ class SqlUnitOfWork:
         self.reviews = repos.SqlReviewRepository(session)
         self.tasks = repos.SqlTaskRepository(session)
         self.scenarios = repos.SqlScenarioRepository(session)
+        self.snapshots = repos.SqlSnapshotRepository(session)
         self.event_log = repos.SqlEventLogRepository(session)
 
     def collect(self, events: tuple[DomainEvent, ...] | list[DomainEvent]) -> None:

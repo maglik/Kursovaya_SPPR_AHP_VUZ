@@ -8,7 +8,9 @@ from fractions import Fraction
 from ahp_service.application.dto import ConsistencyView, RankingRow, RankingView, TaskSummary
 from ahp_service.application.ports import UnitOfWorkFactory
 from ahp_service.domain.ahp.result import RankingResult
+from ahp_service.domain.ahp.snapshot import RankingSnapshot, RankingSnapshotSaved
 from ahp_service.domain.ahp.task import ComparisonTask
+from ahp_service.domain.decision import Scenario
 from ahp_service.domain.shared.errors import DomainError
 
 
@@ -164,15 +166,71 @@ class TaskService:
         with self._uow_factory() as uow:
             task = self._require(uow, owner_id, task_id)
             result = task.calculate(method)
+            events = list(task.pull_events())
             uow.tasks.save(task)
-            uow.collect(task.pull_events())
+            snapshot = uow.snapshots.add(
+                RankingSnapshot(
+                    task_id=task.id,
+                    method=method,
+                    result=result,
+                )
+            )
+            events.append(
+                RankingSnapshotSaved(
+                    task_id=task.id,
+                    snapshot_id=snapshot.id,
+                    method=method,
+                    is_consistent=result.is_consistent,
+                )
+            )
+            uow.collect(events)
             uow.commit()
             return result
+
+    def list_snapshots(self, owner_id: str, task_id: str, limit: int = 50) -> list[RankingSnapshot]:
+        with self._uow_factory() as uow:
+            self._require(uow, owner_id, task_id)
+            return uow.snapshots.list_by_task(task_id, limit=limit)
+
+    def get_snapshot(self, owner_id: str, task_id: str, snapshot_id: int) -> RankingSnapshot:
+        with self._uow_factory() as uow:
+            self._require(uow, owner_id, task_id)
+            snapshot = uow.snapshots.get(snapshot_id)
+            if snapshot is None or snapshot.task_id != task_id:
+                raise NotFoundError("Снимок расчёта не найден")
+            return snapshot
 
     def delete_task(self, owner_id: str, task_id: str) -> None:
         with self._uow_factory() as uow:
             self._require(uow, owner_id, task_id)
             uow.tasks.delete(task_id)
+            uow.commit()
+
+    # ------------------------------------------------------------------ #
+    # Сценарии (сохранённые задачи выбора)
+    # ------------------------------------------------------------------ #
+    def list_scenarios(self, user_id: int) -> list[Scenario]:
+        with self._uow_factory() as uow:
+            return uow.scenarios.list_by_user(user_id)
+
+    def save_scenario(self, owner_id: str, task_id: str, name: str) -> Scenario:
+        name = name.strip()
+        if not name:
+            raise ValidationError("Укажите название сценария")
+        with self._uow_factory() as uow:
+            task = self._require(uow, owner_id, task_id)
+            scenario = uow.scenarios.add(
+                Scenario(user_id=int(owner_id), name=name, task_id=task.id)
+            )
+            uow.commit()
+            return scenario
+
+    def delete_scenario(self, user_id: int, scenario_id: int) -> None:
+        with self._uow_factory() as uow:
+            scenario = uow.scenarios.get(scenario_id)
+            if scenario is None or scenario.user_id != user_id:
+                raise NotFoundError("Сценарий не найден")
+            uow.scenarios.delete(scenario_id)
             uow.commit()
 
     # ------------------------------------------------------------------ #

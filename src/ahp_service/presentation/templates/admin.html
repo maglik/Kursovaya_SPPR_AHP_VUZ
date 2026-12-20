@@ -2,6 +2,13 @@
 {% block content %}
 <h1>Администрирование</h1>
 {% if request.query_params.get('error') %}<div class="alert error">Операция не выполнена: проверьте данные.</div>{% endif %}
+{% if request.query_params.get('saved') %}<div class="alert ok">Изменения сохранены.</div>{% endif %}
+{% if request.query_params.get('imported') is not none %}
+  {% set imp_created = request.query_params.get('imported') %}
+  {% set imp_updated = request.query_params.get('updated') %}
+  {% set imp_skipped = request.query_params.get('skipped') %}
+  <div class="alert ok">Импорт завершён: создано {{ imp_created }}, обновлено {{ imp_updated }}, пропущено {{ imp_skipped }}.</div>
+{% endif %}
 
 <nav class="subnav">
   <a href="#criteria">Критерии</a>
@@ -54,7 +61,10 @@
       <tr>
         <td>{{ u.name }}</td><td>{{ u.city }}</td><td>{{ u.rating }}</td>
         <td>{% if u.website %}<a href="{{ u.website }}" target="_blank" rel="noopener">{{ u.website }}</a>{% endif %}</td>
-        <td><form method="post" action="/admin/universities/{{ u.id }}/delete" class="inline-form"><button class="btn small danger">Удалить</button></form></td>
+        <td class="row-actions">
+          <a class="btn small" href="/admin/universities/{{ u.id }}/edit">Изменить</a>
+          <form method="post" action="/admin/universities/{{ u.id }}/delete" class="inline-form"><button class="btn small danger">Удалить</button></form>
+        </td>
       </tr>
     {% endfor %}
     </tbody>
@@ -82,6 +92,7 @@
         <td>{{ p.tuition_rub | money }}</td>
         <td>{{ 'да' if p.archived else 'нет' }}</td>
         <td class="row-actions">
+          <a class="btn small" href="/admin/programs/{{ p.id }}/edit">Изменить</a>
           <form method="post" action="/admin/programs/{{ p.id }}/archive" class="inline-form"><button class="btn small">В архив</button></form>
           <form method="post" action="/admin/programs/{{ p.id }}/delete" class="inline-form"><button class="btn small danger">Удалить</button></form>
         </td>
@@ -89,6 +100,20 @@
     {% endfor %}
     </tbody>
   </table>
+  <h3>Экспорт и импорт справочника</h3>
+  <div class="actions">
+    <a class="btn" href="/admin/export.csv">Скачать программы (CSV)</a>
+  </div>
+  <form class="form" method="post" action="/admin/import" enctype="multipart/form-data">
+    <label>Файл CSV (разделитель «;», колонки как в экспорте)
+      <input type="file" name="file" accept=".csv,text/csv">
+    </label>
+    <label>…или вставьте CSV текстом
+      <textarea name="csv_text" rows="3" placeholder="university;title;tuition_rub;city..."></textarea>
+    </label>
+    <button class="btn primary" type="submit">Импортировать</button>
+  </form>
+
   <h3>Добавить программу</h3>
   <form class="form" method="post" action="/admin/programs">
     <label>Вуз

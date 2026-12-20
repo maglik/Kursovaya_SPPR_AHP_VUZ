@@ -10,6 +10,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ahp_service.domain.ahp.matrix import PairwiseMatrix
+from ahp_service.domain.ahp.snapshot import RankingSnapshot
 from ahp_service.domain.ahp.task import ComparisonTask
 from ahp_service.domain.catalog import Criterion, MasterProgram, Review, University
 from ahp_service.domain.decision import Scenario
@@ -23,6 +24,7 @@ from ahp_service.infrastructure.db.models import (
     ProgramRow,
     ReviewRow,
     ScenarioRow,
+    SnapshotRow,
     TaskRow,
     UniversityRow,
     UserRow,
@@ -403,6 +405,42 @@ class SqlScenarioRepository:
             self._session.delete(row)
 
 
+class SqlSnapshotRepository:
+    def __init__(self, session: Session) -> None:
+        self._session = session
+
+    def add(self, snapshot: RankingSnapshot) -> RankingSnapshot:
+        row = SnapshotRow(
+            task_id=snapshot.task_id,
+            method=snapshot.method,
+            result_json=serialization.dump_result(snapshot.result),
+            is_consistent=snapshot.is_consistent,
+            created_at=snapshot.created_at,
+        )
+        self._session.add(row)
+        self._session.flush()
+        return RankingSnapshot(
+            id=row.id,
+            task_id=snapshot.task_id,
+            method=snapshot.method,
+            result=snapshot.result,
+            created_at=snapshot.created_at,
+        )
+
+    def list_by_task(self, task_id: str, limit: int = 50) -> list[RankingSnapshot]:
+        rows = self._session.scalars(
+            select(SnapshotRow)
+            .where(SnapshotRow.task_id == task_id)
+            .order_by(SnapshotRow.created_at.desc(), SnapshotRow.id.desc())
+            .limit(limit)
+        )
+        return [_to_snapshot(row) for row in rows]
+
+    def get(self, snapshot_id: int) -> RankingSnapshot | None:
+        row = self._session.get(SnapshotRow, snapshot_id)
+        return _to_snapshot(row) if row else None
+
+
 class SqlEventLogRepository:
     def __init__(self, session: Session) -> None:
         self._session = session
@@ -539,6 +577,19 @@ def _to_scenario(row: ScenarioRow) -> Scenario:
         user_id=row.user_id,
         name=row.name,
         task_id=row.task_id,
+        created_at=row.created_at,
+    )
+
+
+def _to_snapshot(row: SnapshotRow) -> RankingSnapshot:
+    result = serialization.load_result(row.result_json)
+    if result is None:  # pragma: no cover - повреждённый снимок
+        raise LookupError("Повреждённый снимок расчёта")
+    return RankingSnapshot(
+        id=row.id,
+        task_id=row.task_id,
+        method=row.method,
+        result=result,
         created_at=row.created_at,
     )
 

@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block content %}
+<p><a href="/admin#programs">← Администрирование</a></p>
+<h1>Редактирование программы</h1>
+{% if request.query_params.get('error') %}<div class="alert error">Проверьте данные.</div>{% endif %}
+<form class="card form" method="post" action="/admin/programs/{{ program.id }}">
+  <label>Вуз
+    <select name="university_id" required>
+      {% for u in universities %}
+        <option value="{{ u.id }}" {% if u.id == program.university_id %}selected{% endif %}>{{ u.name }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label>Название программы <input name="title" required value="{{ program.title }}"></label>
+  <label>Направление / код <input name="direction" value="{{ program.direction }}"></label>
+  <label>Описание <textarea name="description" rows="2">{{ program.description }}</textarea></label>
+  <label>Учебный план <textarea name="curriculum" rows="2">{{ program.curriculum }}</textarea></label>
+  <label>Требования <textarea name="requirements" rows="2">{{ program.requirements }}</textarea></label>
+  <label>Форма обучения
+    <select name="study_form">
+      {% for form_name in ['очная', 'очно-заочная', 'заочная', 'дистанционная'] %}
+        <option {% if program.study_form == form_name %}selected{% endif %}>{{ form_name }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label>Срок обучения, лет <input name="duration_years" type="number" step="0.5" min="0.5" value="{{ program.duration_years }}"></label>
+  <label>Стоимость, ₽ <input name="tuition_rub" type="number" step="1000" min="0" value="{{ program.tuition_rub }}"></label>
+  <label>Город <input name="city" value="{{ program.city }}"></label>
+  <label class="check"><input type="checkbox" name="dormitory" value="1" {% if program.dormitory %}checked{% endif %}> Есть общежитие</label>
+  <label>Преподаватели <textarea name="teachers" rows="2">{{ program.teachers }}</textarea></label>
+  <label>Карьерные перспективы <textarea name="career" rows="2">{{ program.career }}</textarea></label>
+  <label>Ссылка <input name="url" value="{{ program.url }}"></label>
+  <label class="check"><input type="checkbox" name="archived" value="1" {% if program.archived %}checked{% endif %}> В архиве</label>
+  <div class="actions">
+    <button class="btn primary" type="submit">Сохранить</button>
+    <a class="btn" href="/admin#programs">Отмена</a>
+  </div>
+</form>
+{% endblock %}

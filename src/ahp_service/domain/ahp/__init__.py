@@ -6,6 +6,7 @@ from ahp_service.domain.ahp.matrix import PairwiseMatrix
 from ahp_service.domain.ahp.primitives import PriorityVector
 from ahp_service.domain.ahp.result import AlternateScore, RankingResult
 from ahp_service.domain.ahp.saaty import SAATY_VALUES, format_saaty, parse_saaty
+from ahp_service.domain.ahp.snapshot import RankingSnapshot, RankingSnapshotSaved
 from ahp_service.domain.ahp.task import (
     AlternativeAdded,
     AlternativeMatrixChanged,
@@ -43,6 +44,8 @@ __all__ = [
     "PriorityVector",
     "RankingCalculated",
     "RankingResult",
+    "RankingSnapshot",
+    "RankingSnapshotSaved",
     "format_saaty",
     "parse_saaty",
 ]

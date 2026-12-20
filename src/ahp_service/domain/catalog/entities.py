@@ -72,6 +72,7 @@ class MasterProgram:
             "teachers",
             "career",
             "url",
+            "archived",
         }
         for key, value in changes.items():
             if key not in allowed:
