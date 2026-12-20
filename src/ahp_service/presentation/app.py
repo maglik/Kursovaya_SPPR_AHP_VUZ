@@ -17,8 +17,10 @@ from ahp_service.application.handlers import (
 )
 from ahp_service.application.services.catalog import CatalogService
 from ahp_service.application.services.identity import IdentityService
+from ahp_service.application.services.portfolio import PortfolioService
 from ahp_service.application.services.tasks import TaskService
 from ahp_service.domain.ahp.task import ConsistencyViolated, RankingCalculated
+from ahp_service.domain.optimization import PortfolioSolved
 from ahp_service.infrastructure.db.engine import (
     DEFAULT_DATABASE_URL,
     UnitOfWorkFactory,
@@ -39,7 +41,14 @@ def build_services(
     database_url: str = DEFAULT_DATABASE_URL,
     seed: bool = True,
     bus: InProcessEventBus | None = None,
-) -> tuple[UnitOfWorkFactory, InProcessEventBus, IdentityService, CatalogService, TaskService]:
+) -> tuple[
+    UnitOfWorkFactory,
+    InProcessEventBus,
+    IdentityService,
+    CatalogService,
+    TaskService,
+    PortfolioService,
+]:
     """Собрать граф зависимостей приложения."""
     event_bus = bus or InProcessEventBus()
     engine = create_engine_for(database_url)
@@ -57,11 +66,13 @@ def build_services(
     event_bus.subscribe(ConsistencyViolated, consistency_handler)
     event_bus.subscribe(RankingCalculated, ranking_handler)
     event_bus.subscribe(RankingCalculated, logging_handler)
+    event_bus.subscribe(PortfolioSolved, logging_handler)
 
     identity = IdentityService(uow_factory, hasher)
     catalog = CatalogService(uow_factory)
     tasks = TaskService(uow_factory)
-    return uow_factory, event_bus, identity, catalog, tasks
+    portfolio = PortfolioService(uow_factory)
+    return uow_factory, event_bus, identity, catalog, tasks, portfolio
 
 
 def create_app(
@@ -69,7 +80,7 @@ def create_app(
     seed: bool = True,
     secret_key: str = "change-me-in-production",
 ) -> FastAPI:
-    uow_factory, bus, identity, catalog, tasks = build_services(database_url, seed=seed)
+    uow_factory, bus, identity, catalog, tasks, portfolio = build_services(database_url, seed=seed)
 
     app = FastAPI(title="Kursovaya_SPPR_AHP_VUZ", version="0.1.0")
     app.add_middleware(
@@ -83,6 +94,7 @@ def create_app(
     app.state.identity = identity
     app.state.catalog = catalog
     app.state.tasks = tasks
+    app.state.portfolio = portfolio
     templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
     templates.env.filters["money"] = format_money
     templates.env.filters["percent"] = format_percent
