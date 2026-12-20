@@ -32,7 +32,42 @@ DEFAULT_UNIVERSITIES = [
     ("МГУ им. М.В. Ломоносова", "Москва", 4.9, "https://msu.ru"),
 ]
 
-DEFAULT_PROGRAMS = [
+
+def _program_payload(
+    university: str,
+    title: str,
+    direction: str,
+    description: str,
+    curriculum: str,
+    requirements: str,
+    study_form: str,
+    duration_years: float,
+    tuition_rub: int,
+    city: str,
+    dormitory: bool,
+    teachers: str,
+    career: str,
+    url: str,
+) -> dict[str, object]:
+    return {
+        "university": university,
+        "title": title,
+        "direction": direction,
+        "description": description,
+        "curriculum": curriculum,
+        "requirements": requirements,
+        "study_form": study_form,
+        "duration_years": duration_years,
+        "tuition_rub": tuition_rub,
+        "city": city,
+        "dormitory": dormitory,
+        "teachers": teachers,
+        "career": career,
+        "url": url,
+    }
+
+
+DEFAULT_PROGRAMS: list[dict[str, object]] = [
     {
         "university": "СПбГЭТУ «ЛЭТИ»",
         "title": "Прикладная математика и информатика",
@@ -148,24 +183,26 @@ def seed_database(uow_factory, hasher: PasswordHasher) -> None:
             universities[name] = university
         programs: dict[tuple[str, str], MasterProgram] = {}
         for payload in DEFAULT_PROGRAMS:
+            university_name = str(payload["university"])
+            title = str(payload["title"])
             program = MasterProgram(
-                university_id=universities[payload["university"]].id or 0,
-                title=payload["title"],
-                direction=payload["direction"],
-                description=payload["description"],
-                curriculum=payload["curriculum"],
-                requirements=payload["requirements"],
-                study_form=payload["study_form"],
-                duration_years=payload["duration_years"],
-                tuition_rub=payload["tuition_rub"],
-                city=payload["city"],
-                dormitory=payload["dormitory"],
-                teachers=payload["teachers"],
-                career=payload["career"],
-                url=payload["url"],
+                university_id=universities[university_name].id or 0,
+                title=title,
+                direction=str(payload["direction"]),
+                description=str(payload["description"]),
+                curriculum=str(payload["curriculum"]),
+                requirements=str(payload["requirements"]),
+                study_form=str(payload["study_form"]),
+                duration_years=float(str(payload["duration_years"])),
+                tuition_rub=int(str(payload["tuition_rub"])),
+                city=str(payload["city"]),
+                dormitory=bool(payload["dormitory"]),
+                teachers=str(payload["teachers"]),
+                career=str(payload["career"]),
+                url=str(payload["url"]),
             )
             program = uow.programs.add(program)
-            programs[(payload["university"], payload["title"])] = program
+            programs[(university_name, title)] = program
         for university_name, title, author, rating, text in DEFAULT_REVIEWS:
             program = programs[(university_name, title)]
             uow.reviews.add(

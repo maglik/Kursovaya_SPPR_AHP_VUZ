@@ -280,8 +280,12 @@ class CatalogService:
                 raise NotFoundError("Программа магистратуры не найдена")
             if "title" in changes and not str(changes["title"]).strip():
                 raise ValidationError("Укажите название программы")
-            if "tuition_rub" in changes and int(changes["tuition_rub"]) < 0:  # type: ignore[arg-type]
-                raise ValidationError("Стоимость обучения не может быть отрицательной")
+            if "tuition_rub" in changes:
+                raw_tuition = changes["tuition_rub"]
+                if isinstance(raw_tuition, bool) or not isinstance(raw_tuition, int | float | str):
+                    raise ValidationError("Некорректная стоимость обучения")
+                if int(raw_tuition) < 0:
+                    raise ValidationError("Стоимость обучения не может быть отрицательной")
             program.update(**changes)
             uow.programs.save(program)
             uow.commit()

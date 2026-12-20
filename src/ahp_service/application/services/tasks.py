@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import uuid
+from fractions import Fraction
 
 from ahp_service.application.dto import ConsistencyView, RankingRow, RankingView, TaskSummary
 from ahp_service.application.ports import UnitOfWorkFactory
@@ -70,7 +71,7 @@ class TaskService:
         return task
 
     def set_criteria_judgement(
-        self, owner_id: str, task_id: str, i: int, j: int, value: object
+        self, owner_id: str, task_id: str, i: int, j: int, value: Fraction | int | str
     ) -> ComparisonTask:
         with self._uow_factory() as uow:
             task = self._require(uow, owner_id, task_id)
@@ -91,7 +92,13 @@ class TaskService:
             return task
 
     def set_alternative_judgement(
-        self, owner_id: str, task_id: str, criterion: str, i: int, j: int, value: object
+        self,
+        owner_id: str,
+        task_id: str,
+        criterion: str,
+        i: int,
+        j: int,
+        value: Fraction | int | str,
     ) -> ComparisonTask:
         with self._uow_factory() as uow:
             task = self._require(uow, owner_id, task_id)

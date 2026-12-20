@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from fractions import Fraction
 
 from ahp_service.domain.ahp.calculator import AhpCalculator, LocalPriority
 from ahp_service.domain.ahp.consistency import ConsistencyReport
@@ -132,7 +133,8 @@ class ComparisonTask:
         alt_ids = [alt_id for alt_id, _ in self.alternatives]
         if len(set(alt_ids)) != len(alt_ids):
             raise IncompleteTaskError("Идентификаторы альтернатив должны быть уникальны")
-        self.alternative_matrices = dict(self.alternative_matrices or {})
+        # После инициализации словарь матриц всегда непустой (по матрице на критерий).
+        matrices: dict[str, PairwiseMatrix] = dict(self.alternative_matrices or {})
         self._events = self._events or []
         if self.criteria_matrix is None:
             self.criteria_matrix = PairwiseMatrix.identity(self.criteria)
@@ -140,10 +142,18 @@ class ComparisonTask:
             self._check_criteria_matrix(self.criteria_matrix)
         alt_labels = tuple(alt_ids)
         for code in self.criteria:
-            if code not in self.alternative_matrices:
-                self.alternative_matrices[code] = PairwiseMatrix.identity(alt_labels)
-        for code, matrix in self.alternative_matrices.items():
+            if code not in matrices:
+                matrices[code] = PairwiseMatrix.identity(alt_labels)
+        for code, matrix in matrices.items():
             self._check_alternative_matrix(code, matrix)
+        self.alternative_matrices = matrices
+
+    @property
+    def matrices(self) -> dict[str, PairwiseMatrix]:
+        """Матрицы альтернатив по критериям (гарантированно определены)."""
+        if self.alternative_matrices is None:  # pragma: no cover - защита типа
+            self.alternative_matrices = {}
+        return self.alternative_matrices
 
     # ------------------------------------------------------------------ #
     # События
@@ -210,7 +220,7 @@ class ComparisonTask:
         if self.criteria_matrix is not None:
             self.criteria_matrix = self.criteria_matrix.with_label(code)
         alt_ids = tuple(alt_id for alt_id, _ in self.alternatives)
-        self.alternative_matrices[code] = PairwiseMatrix.identity(alt_ids)
+        self.matrices[code] = PairwiseMatrix.identity(alt_ids)
         self.result = None
         self._record(CriterionAdded(task_id=self.id, criterion=code))
 
@@ -220,7 +230,7 @@ class ComparisonTask:
         if len(self.criteria) <= 1:
             raise IncompleteTaskError("В задаче должен остаться хотя бы один критерий")
         self.criteria = tuple(item for item in self.criteria if item != code)
-        self.alternative_matrices.pop(code, None)
+        self.matrices.pop(code, None)
         if self.criteria_matrix is not None and code in self.criteria_matrix.labels:
             self.criteria_matrix = self.criteria_matrix.without_label(code)
         self.result = None
@@ -230,11 +240,9 @@ class ComparisonTask:
         if any(alt_id == alternative_id for alt_id, _ in self.alternatives):
             raise IncompleteTaskError(f"Альтернатива {alternative_id!r} уже есть в задаче")
         self.alternatives = (*self.alternatives, (alternative_id, name))
-        if self.alternative_matrices:
-            for code in list(self.alternative_matrices):
-                self.alternative_matrices[code] = self.alternative_matrices[code].with_label(
-                    alternative_id
-                )
+        if self.matrices:
+            for code in list(self.matrices):
+                self.matrices[code] = self.matrices[code].with_label(alternative_id)
         self.result = None
         self._record(
             AlternativeAdded(task_id=self.id, alternative_id=alternative_id, alternative_name=name)
@@ -248,11 +256,11 @@ class ComparisonTask:
         self.alternatives = tuple(
             (alt_id, name) for alt_id, name in self.alternatives if alt_id != alternative_id
         )
-        if self.alternative_matrices:
-            for code in list(self.alternative_matrices):
-                matrix = self.alternative_matrices[code]
+        if self.matrices:
+            for code in list(self.matrices):
+                matrix = self.matrices[code]
                 if alternative_id in matrix.labels:
-                    self.alternative_matrices[code] = matrix.without_label(alternative_id)
+                    self.matrices[code] = matrix.without_label(alternative_id)
         self.result = None
         self._record(AlternativeRemoved(task_id=self.id, alternative_id=alternative_id))
 
@@ -267,13 +275,13 @@ class ComparisonTask:
     def ensure_alternative_matrix(self, criterion: str) -> PairwiseMatrix:
         if criterion not in self.criteria:
             raise IncompleteTaskError(f"Критерий {criterion!r} отсутствует в задаче")
-        if criterion not in self.alternative_matrices:
-            self.alternative_matrices[criterion] = PairwiseMatrix.identity(
+        if criterion not in self.matrices:
+            self.matrices[criterion] = PairwiseMatrix.identity(
                 tuple(alt_id for alt_id, _ in self.alternatives)
             )
-        return self.alternative_matrices[criterion]
+        return self.matrices[criterion]
 
-    def set_criteria_judgement(self, i: int, j: int, value: object) -> None:
+    def set_criteria_judgement(self, i: int, j: int, value: Fraction | int | str) -> None:
         """Задать суждение ``a[i][j]`` в матрице критериев."""
         matrix = self.criteria_matrix or PairwiseMatrix.identity(self.criteria)
         updated = matrix.judge(i, j, value)
@@ -304,11 +312,13 @@ class ComparisonTask:
         self.criteria_matrix = self.criteria_matrix.reset(i, j)
         self.result = None
 
-    def set_alternative_judgement(self, criterion: str, i: int, j: int, value: object) -> None:
+    def set_alternative_judgement(
+        self, criterion: str, i: int, j: int, value: Fraction | int | str
+    ) -> None:
         """Задать суждение ``a[i][j]`` в матрице альтернатив по критерию."""
         matrix = self.ensure_alternative_matrix(criterion)
         updated = matrix.judge(i, j, value)
-        self.alternative_matrices[criterion] = updated
+        self.matrices[criterion] = updated
         self.result = None
         report = AhpCalculator.consistency(updated)
         alt_ids = tuple(alt_id for alt_id, _ in self.alternatives)
@@ -333,7 +343,7 @@ class ComparisonTask:
 
     def reset_alternative_judgement(self, criterion: str, i: int, j: int) -> None:
         matrix = self.ensure_alternative_matrix(criterion)
-        self.alternative_matrices[criterion] = matrix.reset(i, j)
+        self.matrices[criterion] = matrix.reset(i, j)
         self.result = None
 
     # ------------------------------------------------------------------ #
@@ -344,7 +354,7 @@ class ComparisonTask:
         criteria_matrix = self.criteria_matrix
         if criteria_matrix is None:
             raise IncompleteTaskError("Матрица критериев ещё не задана")
-        missing = [code for code in self.criteria if code not in self.alternative_matrices]
+        missing = [code for code in self.criteria if code not in self.matrices]
         if missing:
             raise IncompleteTaskError(
                 "Не заданы матрицы альтернатив по критериям: " + ", ".join(missing)
@@ -355,7 +365,7 @@ class ComparisonTask:
         local_priorities: list[tuple[str, PriorityVector]] = []
         local_consistency: list[tuple[str, ConsistencyReport]] = []
         for code in self.criteria:
-            report = AhpCalculator.evaluate(self.alternative_matrices[code], method)
+            report = AhpCalculator.evaluate(self.matrices[code], method)
             local[code] = report
             local_priorities.append((code, report.vector))
             local_consistency.append((code, report.consistency))

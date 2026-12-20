@@ -5,7 +5,9 @@ from __future__ import annotations
 import hashlib
 import hmac
 import os
+from typing import Any
 
+_hasher: Any = None
 try:  # pragma: no cover - зависит от установленных пакетов
     from pwdlib import PasswordHash
 

@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
+from typing import cast
 from urllib.parse import unquote
 
 from sqlalchemy import create_engine, event
@@ -60,7 +61,7 @@ class UnitOfWorkFactory:
         self._bus = bus
 
     def __call__(self) -> UnitOfWork:
-        return SqlUnitOfWork(self._session_factory, self._bus)
+        return cast(UnitOfWork, SqlUnitOfWork(self._session_factory, self._bus))
 
     def close(self) -> None:
         """Освободить соединения (важно для временных SQLite-файлов на Windows)."""
