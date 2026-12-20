@@ -217,11 +217,15 @@ class TaskService:
         name = name.strip()
         if not name:
             raise ValidationError("Укажите название сценария")
+        try:
+            user_id = int(owner_id)
+        except ValueError as exc:
+            raise ValidationError(
+                "Сценарии доступны только зарегистрированным пользователям"
+            ) from exc
         with self._uow_factory() as uow:
             task = self._require(uow, owner_id, task_id)
-            scenario = uow.scenarios.add(
-                Scenario(user_id=int(owner_id), name=name, task_id=task.id)
-            )
+            scenario = uow.scenarios.add(Scenario(user_id=user_id, name=name, task_id=task.id))
             uow.commit()
             return scenario
 

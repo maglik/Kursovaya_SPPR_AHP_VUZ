@@ -39,6 +39,19 @@ packages = ["src/ahp_service"]
 pythonpath = ["src"]
 testpaths = ["tests"]
 addopts = "-q"
+filterwarnings = [
+    "ignore::DeprecationWarning",
+    "ignore:Using `httpx` with `starlette.testclient` is deprecated.*",
+]
+
+[tool.coverage.run]
+source = ["ahp_service"]
+omit = ["ahp_service/__main__.py"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+fail_under = 85
 
 [tool.ruff]
 line-length = 100
