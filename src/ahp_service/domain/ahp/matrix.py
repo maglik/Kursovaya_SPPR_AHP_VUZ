@@ -253,6 +253,3 @@ def _replace(pyramid: tuple[tuple, ...], row: int, column: int, value) -> tuple[
     rows = [list(item) for item in pyramid]
     rows[row][column] = value
     return tuple(tuple(item) for item in rows)
-
-
-_UPPER_VALUES = frozenset(Fraction(k) for k in range(1, 10))

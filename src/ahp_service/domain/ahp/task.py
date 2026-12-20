@@ -60,12 +60,6 @@ class RankingCalculated(DomainEvent):
 
 
 @dataclass(frozen=True)
-class CriteriaMatrixReset(DomainEvent):
-    task_id: str
-    criterion: str
-
-
-@dataclass(frozen=True)
 class CriterionAdded(DomainEvent):
     task_id: str
     criterion: str
@@ -88,12 +82,6 @@ class AlternativeAdded(DomainEvent):
 class AlternativeRemoved(DomainEvent):
     task_id: str
     alternative_id: str
-
-
-@dataclass(frozen=True)
-class AlternativeMatrixReset(DomainEvent):
-    task_id: str
-    criterion: str
 
 
 # --------------------------------------------------------------------------- #
@@ -158,10 +146,6 @@ class ComparisonTask:
     # ------------------------------------------------------------------ #
     # События
     # ------------------------------------------------------------------ #
-    @property
-    def events(self) -> tuple[DomainEvent, ...]:
-        return tuple(self._events or ())
-
     def pull_events(self) -> tuple[DomainEvent, ...]:
         events = tuple(self._events or ())
         self._events = []
@@ -267,11 +251,6 @@ class ComparisonTask:
     # ------------------------------------------------------------------ #
     # Матрицы попарных сравнений
     # ------------------------------------------------------------------ #
-    def ensure_criteria_matrix(self) -> PairwiseMatrix:
-        if self.criteria_matrix is None:
-            self.criteria_matrix = PairwiseMatrix.identity(self.criteria)
-        return self.criteria_matrix
-
     def ensure_alternative_matrix(self, criterion: str) -> PairwiseMatrix:
         if criterion not in self.criteria:
             raise IncompleteTaskError(f"Критерий {criterion!r} отсутствует в задаче")

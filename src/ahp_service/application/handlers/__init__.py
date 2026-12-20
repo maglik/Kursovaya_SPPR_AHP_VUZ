@@ -20,12 +20,6 @@ class ConsistencyNotificationHandler:
         self.violations.append(event)
         logger.info("Нарушение согласованности: %s", type(event).__name__)
 
-    def last_for_task(self, task_id: str) -> DomainEvent | None:
-        for event in reversed(self.violations):
-            if getattr(event, "task_id", None) == task_id:
-                return event
-        return None
-
 
 class RankingProjectionHandler:
     """Хранит последние рассчитанные рейтинги в памяти (read-модель для дашборда)."""

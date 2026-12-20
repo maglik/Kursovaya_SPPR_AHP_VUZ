@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterator
 from pathlib import Path
 
 from fastapi import FastAPI
@@ -56,7 +55,7 @@ def build_services(
     uow_factory = UnitOfWorkFactory(engine, event_bus)
     hasher = PasswordHasher()
     if seed:
-        seed_database(uow_factory, hasher)
+        seed_database(uow_factory)
         with uow_factory.session() as session:
             ensure_users(session, hasher)
 
@@ -111,12 +110,3 @@ def create_app(
     app.include_router(web_router)
     app.include_router(api_router, prefix="/api")
     return app
-
-
-def services_of(request) -> tuple[IdentityService, CatalogService, TaskService]:
-    state = request.app.state
-    return state.identity, state.catalog, state.tasks
-
-
-def iter_apps() -> Iterator[FastAPI]:  # pragma: no cover - служебная функция
-    yield create_app()

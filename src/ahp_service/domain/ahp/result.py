@@ -18,12 +18,6 @@ class AlternateScore:
     rank: int
     contributions: tuple[tuple[str, float], ...]
 
-    def contribution(self, criterion: str) -> float:
-        for code, value in self.contributions:
-            if code == criterion:
-                return value
-        return 0.0
-
 
 @dataclass(frozen=True)
 class RankingResult:
@@ -36,18 +30,6 @@ class RankingResult:
     local_consistency: tuple[tuple[str, ConsistencyReport], ...]
     scores: tuple[AlternateScore, ...]
     is_consistent: bool
-
-    def consistency_of(self, criterion: str) -> ConsistencyReport | None:
-        for code, report in self.local_consistency:
-            if code == criterion:
-                return report
-        return None
-
-    def local_of(self, criterion: str) -> PriorityVector | None:
-        for code, vector in self.local_priorities:
-            if code == criterion:
-                return vector
-        return None
 
     def ranked(self) -> tuple[AlternateScore, ...]:
         return tuple(sorted(self.scores, key=lambda item: item.rank))
