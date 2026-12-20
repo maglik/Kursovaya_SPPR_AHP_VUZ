@@ -270,6 +270,7 @@ class ComparisonTask:
         matrix = self.criteria_matrix or PairwiseMatrix.identity(self.criteria)
         updated = matrix.judge(i, j, value)
         self.criteria_matrix = updated
+        self.result = None
         report = AhpCalculator.consistency(updated)
         self._record(
             CriteriaMatrixChanged(
@@ -293,12 +294,14 @@ class ComparisonTask:
         if self.criteria_matrix is None:
             return
         self.criteria_matrix = self.criteria_matrix.reset(i, j)
+        self.result = None
 
     def set_alternative_judgement(self, criterion: str, i: int, j: int, value: object) -> None:
         """Задать суждение ``a[i][j]`` в матрице альтернатив по критерию."""
         matrix = self.ensure_alternative_matrix(criterion)
         updated = matrix.judge(i, j, value)
         self.alternative_matrices[criterion] = updated
+        self.result = None
         report = AhpCalculator.consistency(updated)
         alt_ids = tuple(alt_id for alt_id, _ in self.alternatives)
         self._record(
@@ -323,6 +326,7 @@ class ComparisonTask:
     def reset_alternative_judgement(self, criterion: str, i: int, j: int) -> None:
         matrix = self.ensure_alternative_matrix(criterion)
         self.alternative_matrices[criterion] = matrix.reset(i, j)
+        self.result = None
 
     # ------------------------------------------------------------------ #
     # Расчёт

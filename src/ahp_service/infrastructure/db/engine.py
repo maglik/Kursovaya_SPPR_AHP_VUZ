@@ -40,11 +40,16 @@ class UnitOfWorkFactory:
     """Фабрика UnitOfWork для внедрения в сервисы приложения."""
 
     def __init__(self, engine: Engine, bus: EventBus) -> None:
+        self._engine = engine
         self._session_factory = create_session_factory(engine)
         self._bus = bus
 
     def __call__(self) -> UnitOfWork:
         return SqlUnitOfWork(self._session_factory, self._bus)
+
+    def close(self) -> None:
+        """Освободить соединения (важно для временных SQLite-файлов на Windows)."""
+        self._engine.dispose()
 
     @contextmanager
     def session(self) -> Iterator[Session]:
