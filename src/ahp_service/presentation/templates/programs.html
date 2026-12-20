@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Программы магистратуры</h1>
+<p class="muted">Всего в справочнике: {{ total }}. Показано: {{ programs|length }}.</p>
+<form class="card filters" method="get" action="/programs">
+  <label>Поиск
+    <input name="q" value="{{ filters.q }}" placeholder="Название, направление, вуз">
+  </label>
+  <label>Город
+    <select name="city">
+      <option value="">Любой</option>
+      {% for city in cities %}
+        <option value="{{ city }}" {% if filters.city == city %}selected{% endif %}>{{ city }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label>Стоимость до, ₽
+    <input name="max_tuition" type="number" min="0" step="10000" value="{{ filters.max_tuition }}">
+  </label>
+  <label>Форма обучения
+    <select name="study_form">
+      <option value="">Любая</option>
+      {% for form_name in ['очная', 'очно-заочная', 'заочная', 'дистанционная'] %}
+        <option value="{{ form_name }}" {% if filters.study_form == form_name %}selected{% endif %}>{{ form_name }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label class="check">
+    <input type="checkbox" name="dormitory" value="1" {% if filters.dormitory == '1' %}checked{% endif %}>
+    Есть общежитие
+  </label>
+  <button class="btn primary" type="submit">Применить</button>
+  <a class="btn" href="/programs">Сбросить</a>
+</form>
+
+<table class="table">
+  <thead>
+    <tr>
+      <th>Программа</th><th>Вуз</th><th>Город</th><th>Стоимость</th>
+      <th>Форма</th><th>Рейтинг</th><th></th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for program in programs %}
+    <tr>
+      <td><a href="/programs/{{ program.id }}"><strong>{{ program.title }}</strong></a>
+          <div class="muted">{{ program.direction }}</div></td>
+      <td>{{ program.university_name }}</td>
+      <td>{{ program.city }}</td>
+      <td>{{ program.tuition_rub | money }}</td>
+      <td>{{ program.study_form }}, {{ program.duration_years }} г.</td>
+      <td>★ {{ program.rating }} <span class="muted">({{ program.reviews_count }})</span></td>
+      <td><a class="btn small" href="/programs/{{ program.id }}">Подробнее</a></td>
+    </tr>
+    {% else %}
+    <tr><td colspan="7" class="muted">Ничего не найдено.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Новая задача выбора</h1>
+{% if error == 'need_two' %}<div class="alert error">Выберите минимум две программы магистратуры.</div>{% endif %}
+{% if error == 'need_criteria' %}<div class="alert error">Выберите хотя бы один критерий.</div>{% endif %}
+{% if error == 'invalid' %}<div class="alert error">Не удалось создать задачу: проверьте данные.</div>{% endif %}
+<form class="card form" method="post" action="/tasks">
+  <label>Название задачи
+    <input name="title" required placeholder="Например, выбор магистратуры 2027">
+  </label>
+
+  <fieldset>
+    <legend>Критерии сравнения</legend>
+    <div class="checkgroup">
+    {% for criterion in criteria %}
+      <label class="check">
+        <input type="checkbox" name="criteria" value="{{ criterion.code }}" checked>
+        {{ criterion.name }}
+        <span class="muted">({{ 'максимизировать' if criterion.direction == 'maximize' else 'минимизировать' }})</span>
+      </label>
+    {% endfor %}
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Программы магистратуры (альтернативы)</legend>
+    <div class="checkgroup">
+    {% for program in programs %}
+      <label class="check">
+        <input type="checkbox" name="programs" value="{{ program.id }}">
+        {{ program.title }} — {{ program.university_name }}, {{ program.tuition_rub | money }}
+      </label>
+    {% endfor %}
+    </div>
+  </fieldset>
+
+  <div class="actions">
+    <button class="btn primary" type="submit">Создать задачу и перейти к сравнениям</button>
+    <a class="btn" href="/tasks">Отмена</a>
+  </div>
+</form>
+{% endblock %}

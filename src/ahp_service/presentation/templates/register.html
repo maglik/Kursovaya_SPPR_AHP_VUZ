@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Регистрация</h1>
+{% if error %}<div class="alert error">Проверьте имя пользователя (от 3 символов) и пароль (от 6 символов).</div>{% endif %}
+<form class="card form" method="post" action="/register">
+  <label>Имя пользователя
+    <input name="username" required minlength="3" autocomplete="username">
+  </label>
+  <label>Отображаемое имя
+    <input name="display_name" placeholder="Иван Иванов">
+  </label>
+  <label>Пароль
+    <input name="password" type="password" required minlength="6" autocomplete="new-password">
+  </label>
+  <div class="actions">
+    <button class="btn primary" type="submit">Зарегистрироваться</button>
+    <a class="btn" href="/login">Уже есть аккаунт</a>
+  </div>
+</form>
+{% endblock %}

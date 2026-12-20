@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Профиль абитуриента</h1>
+{% if saved %}<div class="alert ok">Профиль сохранён.</div>{% endif %}
+{% if error %}<div class="alert error">{{ error }}</div>{% endif %}
+<form class="card form" method="post" action="/profile">
+  <label>Базовое образование
+    <input name="education" value="{{ profile.education }}" placeholder="Например, Прикладная математика и информатика">
+  </label>
+  <label>Предпочтительные направления магистратуры
+    <input name="preferred_directions" value="{{ profile.preferred_directions }}" placeholder="ИИ, СППР, системный анализ">
+  </label>
+  <label>Предпочитаемый город
+    <input name="preferred_city" value="{{ profile.preferred_city }}" placeholder="Санкт-Петербург">
+  </label>
+  <label>Бюджет на обучение, ₽
+    <input name="budget_rub" type="number" min="0" step="1000" value="{{ profile.budget_rub }}">
+  </label>
+  <label>Форма обучения
+    <select name="study_form">
+      {% for form_name in ['любая', 'очная', 'очно-заочная', 'заочная', 'дистанционная'] %}
+        <option value="{{ form_name }}" {% if profile.study_form == form_name %}selected{% endif %}>{{ form_name }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <fieldset>
+    <legend>Приоритетные критерии</legend>
+    {% set selected = profile.priority_criteria.split(',') %}
+    {% for criterion in criteria %}
+      <label class="check">
+        <input type="checkbox" name="priority_criteria" value="{{ criterion.code }}"
+               {% if criterion.code in selected %}checked{% endif %}>
+        {{ criterion.name }}
+      </label>
+    {% endfor %}
+  </fieldset>
+  <div class="actions">
+    <button class="btn primary" type="submit">Сохранить профиль</button>
+    <a class="btn" href="/tasks/new">Перейти к задаче выбора</a>
+  </div>
+</form>
+{% endblock %}

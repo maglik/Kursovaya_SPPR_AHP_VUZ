@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block content %}
+<p><a href="/tasks">← Мои задачи</a></p>
+<h1>{{ task.title }}</h1>
+{% if error %}<div class="alert error">{{ error }}</div>{% endif %}
+
+<section class="card" id="criteria-matrix">
+  <h2>Шаг 1. Попарное сравнение критериев</h2>
+  <p class="muted">Оценка <code>a[i][j]</code> означает, насколько критерий строки важнее критерия столбца
+     по шкале Саати 1–9. Обратное значение заполняется автоматически.</p>
+  <div class="table-wrap">
+  <table class="table matrix">
+    <thead>
+      <tr><th></th>{% for label in criteria_matrix.labels %}<th>{{ criteria_meta[label].name if label in criteria_meta else label }}</th>{% endfor %}</tr>
+    </thead>
+    <tbody>
+    {% for i in range(criteria_matrix.size) %}
+      <tr>
+        <th>{{ criteria_meta[criteria_matrix.labels[i]].name if criteria_matrix.labels[i] in criteria_meta else criteria_matrix.labels[i] }}</th>
+        {% for j in range(criteria_matrix.size) %}
+          {% set current = criteria_matrix.value(i, j) | saaty %}
+          {% if i == j %}
+            <td class="diag">1</td>
+          {% elif i < j %}
+            <td>
+              <form method="post" action="/tasks/{{ task.id }}/criteria-judgement" class="inline-form">
+                <input type="hidden" name="i" value="{{ i }}">
+                <input type="hidden" name="j" value="{{ j }}">
+                <select name="value">
+                  {% for val, text in saaty_scale %}
+                    <option value="{{ val }}" {% if current == val ~ '' %}selected{% endif %}>{{ val }} — {{ text }}</option>
+                  {% endfor %}
+                  {% for num in [2,3,4,5,6,7,8,9] %}
+                    <option value="1/{{ num }}" {% if current == '1/' ~ num %}selected{% endif %}>1/{{ num }} — обратное предпочтение</option>
+                  {% endfor %}
+                </select>
+                <button class="btn small" type="submit">OK</button>
+              </form>
+            </td>
+          {% else %}
+            <td class="reverse">{{ current }}</td>
+          {% endif %}
+        {% endfor %}
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+
+{% for code in task.criteria %}
+{% set matrix = alt_matrices[code] %}
+<section class="card" id="alt-{{ code }}">
+  <h2>Шаг 2. Сравнение программ по критерию «{{ criteria_meta[code].name if code in criteria_meta else code }}»</h2>
+  <div class="table-wrap">
+  <table class="table matrix">
+    <thead>
+      <tr><th></th>{% for label in matrix.labels %}<th>{{ programs_meta[label].title if label in programs_meta else label }}</th>{% endfor %}</tr>
+    </thead>
+    <tbody>
+    {% for i in range(matrix.size) %}
+      <tr>
+        <th>{{ programs_meta[matrix.labels[i]].title if matrix.labels[i] in programs_meta else matrix.labels[i] }}</th>
+        {% for j in range(matrix.size) %}
+          {% set current = matrix.value(i, j) | saaty %}
+          {% if i == j %}
+            <td class="diag">1</td>
+          {% elif i < j %}
+            <td>
+              <form method="post" action="/tasks/{{ task.id }}/alternative-judgement" class="inline-form">
+                <input type="hidden" name="criterion" value="{{ code }}">
+                <input type="hidden" name="i" value="{{ i }}">
+                <input type="hidden" name="j" value="{{ j }}">
+                <select name="value">
+                  {% for val, text in saaty_scale %}
+                    <option value="{{ val }}" {% if current == val ~ '' %}selected{% endif %}>{{ val }} — {{ text }}</option>
+                  {% endfor %}
+                  {% for num in [2,3,4,5,6,7,8,9] %}
+                    <option value="1/{{ num }}" {% if current == '1/' ~ num %}selected{% endif %}>1/{{ num }} — обратное предпочтение</option>
+                  {% endfor %}
+                </select>
+                <button class="btn small" type="submit">OK</button>
+              </form>
+            </td>
+          {% else %}
+            <td class="reverse">{{ current }}</td>
+          {% endif %}
+        {% endfor %}
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% endfor %}
+
+<section class="card">
+  <h2>Шаг 3. Расчёт рейтинга</h2>
+  <form method="post" action="/tasks/{{ task.id }}/calculate" class="inline-form">
+    <label>Метод
+      <select name="method">
+        <option value="normalize">Нормировка столбцов (метод лекции)</option>
+        <option value="eigenvector">Главный собственный вектор (Саати)</option>
+        <option value="geometric">Геометрическое среднее</option>
+      </select>
+    </label>
+    <button class="btn primary" type="submit">Рассчитать рейтинг</button>
+  </form>
+  <p class="muted">При ОС &gt; 0,1 расчёт выполнится, но рейтинг будет помечен как несогласованный.</p>
+</section>
+{% endblock %}

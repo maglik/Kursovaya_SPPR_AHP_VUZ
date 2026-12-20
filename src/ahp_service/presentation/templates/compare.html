@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Сравнение программ</h1>
+<form class="card filters" method="get" action="/compare">
+  <div class="checkgroup">
+  {% for program in programs %}
+    <label class="check">
+      <input type="checkbox" name="ids" value="{{ program.id }}"
+             {% if program.id in selected | map(attribute='id') | list %}checked{% endif %}>
+      {{ program.title }} ({{ program.university_name }})
+    </label>
+  {% endfor %}
+  </div>
+  <button class="btn primary" type="submit">Сравнить выбранные</button>
+</form>
+
+{% if selected %}
+<div class="table-wrap">
+<table class="table compare">
+  <thead><tr><th>Характеристика</th>{% for p in selected %}<th>{{ p.title }}</th>{% endfor %}</tr></thead>
+  <tbody>
+    <tr><td>Вуз</td>{% for p in selected %}<td>{{ p.university_name }}</td>{% endfor %}</tr>
+    <tr><td>Город</td>{% for p in selected %}<td>{{ p.city }}</td>{% endfor %}</tr>
+    <tr><td>Направление</td>{% for p in selected %}<td>{{ p.direction }}</td>{% endfor %}</tr>
+    <tr><td>Стоимость</td>{% for p in selected %}<td>{{ p.tuition_rub | money }}</td>{% endfor %}</tr>
+    <tr><td>Форма / срок</td>{% for p in selected %}<td>{{ p.study_form }}, {{ p.duration_years }} г.</td>{% endfor %}</tr>
+    <tr><td>Общежитие</td>{% for p in selected %}<td>{{ 'да' if p.dormitory else 'нет' }}</td>{% endfor %}</tr>
+    <tr><td>Рейтинг</td>{% for p in selected %}<td>★ {{ p.rating }}</td>{% endfor %}</tr>
+    <tr><td>Учебный план</td>{% for p in selected %}<td>{{ p.curriculum }}</td>{% endfor %}</tr>
+    <tr><td>Карьера</td>{% for p in selected %}<td>{{ p.career }}</td>{% endfor %}</tr>
+  </tbody>
+</table>
+</div>
+{% else %}
+<p class="muted">Отметьте две или более программы для сравнения.</p>
+{% endif %}
+{% endblock %}
