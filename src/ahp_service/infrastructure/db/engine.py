@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 from contextlib import contextmanager
+from pathlib import Path
+from urllib.parse import unquote
 
 from sqlalchemy import create_engine, event
 from sqlalchemy.engine import Engine
@@ -16,9 +18,22 @@ from ahp_service.infrastructure.db.uow import SqlUnitOfWork
 DEFAULT_DATABASE_URL = "sqlite:///./app_data/ahp.db"
 
 
+def _ensure_sqlite_directory(url: str) -> None:
+    """Создать каталог для файла SQLite, если он ещё не существует."""
+    if not url.startswith("sqlite:///") or url.startswith("sqlite:///:memory:"):
+        return
+    raw_path = url[len("sqlite:///") :].split("?", 1)[0]
+    if not raw_path:
+        return
+    path = Path(unquote(raw_path))
+    if path.parent and str(path.parent) not in ("", "."):
+        path.parent.mkdir(parents=True, exist_ok=True)
+
+
 def create_engine_for(url: str = DEFAULT_DATABASE_URL) -> Engine:
     connect_args: dict[str, object] = {}
     if url.startswith("sqlite"):
+        _ensure_sqlite_directory(url)
         connect_args["check_same_thread"] = False
     engine = create_engine(url, connect_args=connect_args, future=True)
     if url.startswith("sqlite"):
