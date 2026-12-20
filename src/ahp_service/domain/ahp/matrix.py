@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from fractions import Fraction
 
@@ -147,6 +147,33 @@ class PairwiseMatrix:
 
     def rows(self) -> tuple[tuple[Fraction, ...], ...]:
         return tuple(tuple(self.value(i, j) for j in range(self.size)) for i in range(self.size))
+
+    def with_label(self, label: str) -> PairwiseMatrix:
+        """Добавить элемент с нейтральными сравнениями (все суждения = 1)."""
+        if label in self.labels:
+            raise InvalidMatrixError(f"Метка {label!r} уже есть в матрице")
+        size = self.size
+        upper = (*self._upper, tuple(Fraction(1) for _ in range(size)))
+        tokens = (*(self._tokens or ()), tuple("r" for _ in range(size)))
+        return PairwiseMatrix(
+            labels=(*self.labels, label),
+            _upper=upper,
+            _tokens=tokens,
+        )
+
+    @classmethod
+    def from_dict(cls, data: Mapping[str, object]) -> PairwiseMatrix:
+        """Восстановить матрицу из представления :meth:`to_dict`."""
+        if not isinstance(data.get("labels"), list | tuple):
+            raise InvalidMatrixError("В сериализованной матрице отсутствуют метки")
+        if not isinstance(data.get("values"), list | tuple):
+            raise InvalidMatrixError("В сериализованной матрице отсутствуют значения")
+        matrix = cls.from_rows(data["labels"], data["values"])  # type: ignore[arg-type]
+        tokens = data.get("tokens")
+        if isinstance(tokens, list | tuple):
+            rows = [tuple(str(row[j]) for j in range(i)) for i, row in enumerate(tokens)]
+            matrix = cls(labels=matrix.labels, _upper=matrix._upper, _tokens=tuple(rows))
+        return matrix
 
     def without_label(self, label: str) -> PairwiseMatrix:
         """Удалить строку и столбец с указанной меткой."""

@@ -202,7 +202,8 @@ class ComparisonTask:
             raise IncompleteTaskError(f"Критерий {code!r} уже есть в задаче")
         self.criteria = (*self.criteria, code)
         if self.criteria_matrix is not None:
-            self.criteria_matrix = PairwiseMatrix.identity(self.criteria)
+            self.criteria_matrix = self.criteria_matrix.with_label(code)
+        self.result = None
         self._record(CriterionAdded(task_id=self.id, criterion=code))
 
     def remove_criterion(self, code: str) -> None:
@@ -223,9 +224,10 @@ class ComparisonTask:
         self.alternatives = (*self.alternatives, (alternative_id, name))
         if self.alternative_matrices:
             for code in list(self.alternative_matrices):
-                self.alternative_matrices[code] = PairwiseMatrix.identity(
-                    tuple(alt_id for alt_id, _ in self.alternatives)
+                self.alternative_matrices[code] = self.alternative_matrices[code].with_label(
+                    alternative_id
                 )
+        self.result = None
         self._record(
             AlternativeAdded(task_id=self.id, alternative_id=alternative_id, alternative_name=name)
         )
