@@ -9,6 +9,8 @@ from ahp_service.domain.catalog import Criterion, MasterProgram, Review, Univers
 
 
 class CatalogService:
+    """Справочник: критерии, вузы, программы магистратуры, отзывы, CSV-обмен."""
+
     def __init__(self, uow_factory: UnitOfWorkFactory) -> None:
         self._uow_factory = uow_factory
 
