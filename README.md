@@ -11,13 +11,14 @@
 - Рейтинг программ: глобальные приоритеты \(g = Vw\), вклад критериев, столбчатая диаграмма, сортировка по месту, названию, приоритету или вкладу критерия.
 - **История расчётов**: каждый расчёт сохраняется как снимок (метод, матрицы, веса, рейтинг, согласованность) и доступен для просмотра.
 - **Сценарии выбора**: сохранение именованных сценариев со ссылкой на задачу, список и удаление.
+- **Оптимизация портфеля (Pyomo / MILO)**: по AHP-оценкам выбирается подмножество программ, максимизирующее суммарный приоритет при ограничениях на бюджет, число программ и обязательные альтернативы (`/tasks/{id}/portfolio`, `GET /api/tasks/{id}/portfolio`).
 - Администрирование: критерии, вузы и программы (добавление, **редактирование**, архивирование, удаление), отзывы, **экспорт/импорт справочника в CSV**, журнал доменных событий.
 - REST API (`/docs` — OpenAPI).
 - Миграции схемы БД через Alembic.
 
 ## Стек
 
-Python 3.12+, FastAPI, Uvicorn, Jinja2, Pydantic v2, SQLAlchemy 2.0 + SQLite (PostgreSQL через `DATABASE_URL`), Alembic, `pwdlib[argon2]`, pytest + pytest-cov, ruff, mypy. Архитектура — DDD + событийная модель (доменные события, Unit of Work, outbox-журнал, in-process шина).
+Python 3.12+, FastAPI, Uvicorn, Jinja2, Pydantic v2, SQLAlchemy 2.0 + SQLite (PostgreSQL через `DATABASE_URL`), Alembic, `pwdlib[argon2]`, Pyomo + HiGHS, pytest + pytest-cov, ruff, mypy. Архитектура — DDD + событийная модель (доменные события, Unit of Work, outbox-журнал, in-process шина).
 
 ## Запуск
 
@@ -54,8 +55,8 @@ python -m ruff check src tests migrations
 python -m mypy
 ```
 
-- Тесты: 92 passed; покрытие — **91 %** (порог 85 % задан в `pyproject.toml`).
-- `mypy`: 0 ошибок в 52 файлах.
+- Тесты: 113 passed; покрытие — **91 %** (порог 85 % задан в `pyproject.toml`).
+- `mypy`: 0 ошибок в 63 файлах.
 - `ruff`: чисто.
 
 ## Документация
@@ -64,20 +65,22 @@ python -m mypy
 - [Архитектура](docs/02-arhitektura.md)
 - [Руководство пользователя](docs/03-rukovodstvo-polzovatelya.md)
 - [REST API](docs/04-api.md)
+- [Оптимизация портфеля (Pyomo / MILO)](docs/05-pyomo-optimization.md)
 - [ADR 0001. Стек](docs/adr/0001-stack.md)
 - [ADR 0002. DDD и событийная архитектура](docs/adr/0002-ddd-event-architecture.md)
+- [ADR 0003. Pyomo-оптимизация](docs/adr/0003-pyomo-optimization.md)
 
 ## Структура
 
 ```
 src/ahp_service/
-├── domain/          # ядро AHP, контексты Catalog, Identity, Decision (без внешних зависимостей)
+├── domain/          # ядро AHP, контексты Catalog, Identity, Decision, Optimization (без внешних зависимостей)
 ├── application/     # порты, DTO, сценарии, обработчики событий
-├── infrastructure/  # SQLAlchemy-репозитории, UnitOfWork, outbox, шина, пароли, сиды
+├── infrastructure/  # SQLAlchemy-репозитории, UnitOfWork, outbox, шина, пароли, сиды, Pyomo-решатель
 └── presentation/    # FastAPI-роутеры, REST API, Jinja2-шаблоны, статика
 migrations/          # Alembic: окружение и миграции
 tests/
-├── unit/            # домен AHP, изоляция домена
+├── unit/            # домен AHP, изоляция домена, MILO-модель портфеля
 ├── integration/     # репозитории, UoW, события, сервисы, миграции
-└── e2e/             # HTTP-сценарии и API
+└── e2e/             # HTTP-сценарии, API, оптимизация портфеля
 ```

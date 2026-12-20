@@ -26,6 +26,7 @@
 |---|---|---|---|
 | `GET` | `/api/tasks` | вошедшие | `[{id, title, criteria_count, alternatives_count, has_result, winner}]` |
 | `GET` | `/api/tasks/{task_id}/result` | владелец | `{task_id, method, is_consistent, criteria_weights, criteria_consistency, ranking: [{rank, id, name, score, contributions}]}` |
+| `GET` | `/api/tasks/{task_id}/portfolio?budget_rub=…&min_programs=…&max_programs=…&mandatory=…` | владелец | `{task_id, solver, status, message, total_score, total_cost_rub, selected: [{id, name, score, cost_rub}]}` |
 | `GET` | `/api/tasks/{task_id}/result` без расчёта | владелец | `409` — расчёт ещё не выполнен |
 | `GET` | `/api/tasks/{task_id}/result` чужая задача | — | `404` |
 
