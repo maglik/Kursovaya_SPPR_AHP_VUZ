@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block content %}
+<p><a href="/tasks/{{ task.id }}/result">← К рейтингу</a> · <a href="/tasks/{{ task.id }}">К сравнениям</a></p>
+<h1>История расчётов: {{ task.title }}</h1>
+{% if snapshots %}
+<table class="table">
+  <thead><tr><th>Дата</th><th>Метод</th><th>Лидер</th><th>Оценка</th><th>Согласованность</th><th></th></tr></thead>
+  <tbody>
+  {% for snapshot in snapshots %}
+    <tr>
+      <td>{{ snapshot.created_at.strftime('%d.%m.%Y %H:%M:%S') }}</td>
+      <td>{{ snapshot.method }}</td>
+      <td>{{ snapshot.winner_name or '—' }}</td>
+      <td>{{ snapshot.winner_score | num(4) if snapshot.winner_score is not none else '—' }}</td>
+      <td>{% if snapshot.is_consistent %}<span class="badge ok">согласован</span>{% else %}<span class="badge danger">нарушение</span>{% endif %}</td>
+      <td><a class="btn small" href="/tasks/{{ task.id }}/history/{{ snapshot.id }}">Открыть</a></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+  <p class="muted">Расчётов ещё не было. <a href="/tasks/{{ task.id }}">Задать сравнения и рассчитать рейтинг</a>.</p>
+{% endif %}
+{% endblock %}

@@ -21,3 +21,8 @@ uploads/
 .vscode/
 .DS_Store
 Thumbs.db
+
+# Покрытие тестов
+.coverage
+.coverage.*
+htmlcov/

@@ -11,6 +11,14 @@
   <h2>Шаг 1. Попарное сравнение критериев</h2>
   <p class="muted">Оценка <code>a[i][j]</code> означает, насколько критерий строки важнее критерия столбца
      по шкале Саати 1–9. Обратное значение заполняется автоматически.</p>
+  <p>
+    {% if criteria_consistency.is_consistent %}
+      <span class="badge ok">ОС = {{ criteria_consistency.consistency_ratio | num(4) }} — согласована</span>
+    {% else %}
+      <span class="badge danger">ОС = {{ criteria_consistency.consistency_ratio | num(4) }} — нарушена (норма ≤ 0,1)</span>
+    {% endif %}
+    <span class="muted">λ<sub>max</sub> = {{ criteria_consistency.lambda_max | num(4) }}, ИС = {{ criteria_consistency.consistency_index | num(4) }}</span>
+  </p>
   <div class="table-wrap">
   <table class="table matrix">
     <thead>
@@ -53,8 +61,17 @@
 
 {% for code in task.criteria %}
 {% set matrix = alt_matrices[code] %}
+{% set consistency = alt_consistency[code] %}
 <section class="card" id="alt-{{ code }}">
   <h2>Шаг 2. Сравнение программ по критерию «{{ criteria_meta[code].name if code in criteria_meta else code }}»</h2>
+  <p>
+    {% if consistency.is_consistent %}
+      <span class="badge ok">ОС = {{ consistency.consistency_ratio | num(4) }} — согласована</span>
+    {% else %}
+      <span class="badge danger">ОС = {{ consistency.consistency_ratio | num(4) }} — нарушена (норма ≤ 0,1)</span>
+    {% endif %}
+    <span class="muted">λ<sub>max</sub> = {{ consistency.lambda_max | num(4) }}, ИС = {{ consistency.consistency_index | num(4) }}</span>
+  </p>
   <p class="muted">Пары, для которых сравнение не выбрано, считаются равнозначными (1) и подсвечены жёлтым.</p>
   <div class="table-wrap">
   <table class="table matrix">

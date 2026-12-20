@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from contextlib import suppress
 from urllib.parse import quote
 
 from fastapi import APIRouter, Form, Request
@@ -86,6 +87,7 @@ def task_page(request: Request, task_id: str, error: str | None = None) -> HTMLR
     programs_meta = {
         str(program.id): program for program in catalog.list_programs(include_archived=True)
     }
+    from ahp_service.domain.ahp.calculator import AhpCalculator
     from ahp_service.domain.ahp.matrix import PairwiseMatrix
 
     alt_ids = tuple(alt_id for alt_id, _ in task.alternatives)
@@ -93,6 +95,10 @@ def task_page(request: Request, task_id: str, error: str | None = None) -> HTMLR
     alt_matrices = {
         code: task.alternative_matrices.get(code) or PairwiseMatrix.identity(alt_ids)
         for code in task.criteria
+    }
+    criteria_consistency = AhpCalculator.consistency(criteria_matrix)
+    alt_consistency = {
+        code: AhpCalculator.consistency(matrix) for code, matrix in alt_matrices.items()
     }
     alt_coverage = {
         code: sum(
@@ -114,6 +120,8 @@ def task_page(request: Request, task_id: str, error: str | None = None) -> HTMLR
             "saaty_scale": SAATY_SCALE,
             "criteria_matrix": criteria_matrix,
             "alt_matrices": alt_matrices,
+            "criteria_consistency": criteria_consistency,
+            "alt_consistency": alt_consistency,
             "alt_coverage": alt_coverage,
             "error": error,
         },
@@ -193,7 +201,9 @@ def calculate(request: Request, task_id: str, method: str = Form("normalize")) -
 
 
 @router.get("/tasks/{task_id}/result", response_class=HTMLResponse)
-def result_page(request: Request, task_id: str) -> HTMLResponse:
+def result_page(
+    request: Request, task_id: str, sort: str = "rank", order: str = "asc"
+) -> HTMLResponse:
     user = require_user(request)
     tasks = request.app.state.tasks
     catalog = request.app.state.catalog
@@ -202,7 +212,16 @@ def result_page(request: Request, task_id: str) -> HTMLResponse:
     except NotFoundError:
         return render(request, "not_found.html", {"title": "Не найдено"}, status_code=404)
     view = tasks.to_view(task.result) if task.result is not None else None
+    if view is not None and sort != "rank":
+        reverse = order == "desc"
+        if sort in view.criteria_weights:
+            view.rows.sort(key=lambda row: row.contributions.get(sort, 0.0), reverse=reverse)
+        elif sort == "name":
+            view.rows.sort(key=lambda row: row.alternative_name.lower(), reverse=reverse)
+        elif sort == "score":
+            view.rows.sort(key=lambda row: row.score, reverse=reverse)
     criteria_meta = {criterion.code: criterion for criterion in catalog.list_criteria()}
+    scenarios = tasks.list_scenarios(user.id or 0)
     return render(
         request,
         "result.html",
@@ -211,8 +230,94 @@ def result_page(request: Request, task_id: str) -> HTMLResponse:
             "task": task,
             "view": view,
             "criteria_meta": criteria_meta,
+            "scenarios": scenarios,
+            "sort": sort,
+            "order": order,
         },
     )
+
+
+@router.get("/tasks/{task_id}/history", response_class=HTMLResponse)
+def history_page(request: Request, task_id: str) -> HTMLResponse:
+    user = require_user(request)
+    tasks = request.app.state.tasks
+    try:
+        task = tasks.get_task(str(user.id), task_id)
+        snapshots = tasks.list_snapshots(str(user.id), task_id)
+    except NotFoundError:
+        return render(request, "not_found.html", {"title": "Не найдено"}, status_code=404)
+    return render(
+        request,
+        "history.html",
+        {"title": f"История расчётов: {task.title}", "task": task, "snapshots": snapshots},
+    )
+
+
+@router.get("/tasks/{task_id}/history/{snapshot_id}", response_class=HTMLResponse)
+def snapshot_page(request: Request, task_id: str, snapshot_id: int) -> HTMLResponse:
+    user = require_user(request)
+    tasks = request.app.state.tasks
+    catalog = request.app.state.catalog
+    try:
+        task = tasks.get_task(str(user.id), task_id)
+        snapshot = tasks.get_snapshot(str(user.id), task_id, snapshot_id)
+    except NotFoundError:
+        return render(request, "not_found.html", {"title": "Не найдено"}, status_code=404)
+    view = tasks.to_view(snapshot.result)
+    criteria_meta = {criterion.code: criterion for criterion in catalog.list_criteria()}
+    return render(
+        request,
+        "snapshot.html",
+        {
+            "title": f"Снимок расчёта: {task.title}",
+            "task": task,
+            "snapshot": snapshot,
+            "view": view,
+            "criteria_meta": criteria_meta,
+        },
+    )
+
+
+@router.post("/tasks/{task_id}/scenarios")
+def create_scenario(request: Request, task_id: str, name: str = Form(...)) -> RedirectResponse:
+    user = require_user(request)
+    tasks = request.app.state.tasks
+    try:
+        tasks.save_scenario(str(user.id), task_id, name)
+    except DomainError as exc:
+        return RedirectResponse(f"/tasks/{task_id}/result?error={quote(str(exc))}", status_code=303)
+    return RedirectResponse("/scenarios?saved=1", status_code=303)
+
+
+@router.get("/scenarios", response_class=HTMLResponse)
+def scenarios_page(request: Request, saved: str | None = None) -> HTMLResponse:
+    user = require_user(request)
+    tasks = request.app.state.tasks
+    scenarios = tasks.list_scenarios(user.id or 0)
+    titles: dict[str, str] = {}
+    for scenario in scenarios:
+        try:
+            titles[scenario.task_id] = tasks.get_task(str(user.id), scenario.task_id).title
+        except NotFoundError:
+            titles[scenario.task_id] = "—"
+    return render(
+        request,
+        "scenarios.html",
+        {
+            "title": "Сохранённые сценарии",
+            "scenarios": scenarios,
+            "task_titles": titles,
+            "saved": saved,
+        },
+    )
+
+
+@router.post("/scenarios/{scenario_id}/delete")
+def delete_scenario(request: Request, scenario_id: int) -> RedirectResponse:
+    user = require_user(request)
+    with suppress(NotFoundError):
+        request.app.state.tasks.delete_scenario(user.id or 0, scenario_id)
+    return RedirectResponse("/scenarios", status_code=303)
 
 
 @router.post("/tasks/{task_id}/delete")

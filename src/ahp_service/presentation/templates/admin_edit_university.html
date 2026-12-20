@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block content %}
+<p><a href="/admin#universities">← Администрирование</a></p>
+<h1>Редактирование вуза</h1>
+{% if request.query_params.get('error') %}<div class="alert error">Проверьте данные.</div>{% endif %}
+<form class="card form" method="post" action="/admin/universities/{{ university.id }}">
+  <label>Название <input name="name" required value="{{ university.name }}"></label>
+  <label>Город <input name="city" value="{{ university.city }}"></label>
+  <label>Рейтинг <input name="rating" type="number" step="0.1" min="0" max="5" value="{{ university.rating }}"></label>
+  <label>Сайт <input name="website" value="{{ university.website }}"></label>
+  <div class="actions">
+    <button class="btn primary" type="submit">Сохранить</button>
+    <a class="btn" href="/admin#universities">Отмена</a>
+  </div>
+</form>
+{% endblock %}

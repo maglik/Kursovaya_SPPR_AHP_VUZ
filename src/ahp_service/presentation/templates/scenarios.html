@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Сохранённые сценарии</h1>
+{% if saved %}<div class="alert ok">Сценарий сохранён.</div>{% endif %}
+{% if scenarios %}
+<table class="table">
+  <thead><tr><th>Название сценария</th><th>Задача выбора</th><th>Создан</th><th></th></tr></thead>
+  <tbody>
+  {% for scenario in scenarios %}
+    <tr>
+      <td><strong>{{ scenario.name }}</strong></td>
+      <td>{{ task_titles.get(scenario.task_id, '—') }}</td>
+      <td>{{ scenario.created_at.strftime('%d.%m.%Y %H:%M') }}</td>
+      <td class="row-actions">
+        <a class="btn small" href="/tasks/{{ scenario.task_id }}/result">Рейтинг</a>
+        <a class="btn small" href="/tasks/{{ scenario.task_id }}/history">История</a>
+        <form method="post" action="/scenarios/{{ scenario.id }}/delete" class="inline-form"><button class="btn small danger">Удалить</button></form>
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+  <p class="muted">Сценариев пока нет. Сохраните сценарий на странице рейтинга.</p>
+{% endif %}
+{% endblock %}

@@ -6,6 +6,7 @@ from collections.abc import Callable
 from types import TracebackType
 from typing import Protocol
 
+from ahp_service.domain.ahp.snapshot import RankingSnapshot
 from ahp_service.domain.ahp.task import ComparisonTask
 from ahp_service.domain.catalog import Criterion, MasterProgram, Review, University
 from ahp_service.domain.decision import Scenario
@@ -74,6 +75,12 @@ class ScenarioRepository(Protocol):
     def delete(self, scenario_id: int) -> None: ...
 
 
+class SnapshotRepository(Protocol):
+    def add(self, snapshot: RankingSnapshot) -> RankingSnapshot: ...
+    def list_by_task(self, task_id: str, limit: int = 50) -> list[RankingSnapshot]: ...
+    def get(self, snapshot_id: int) -> RankingSnapshot | None: ...
+
+
 class EventLogRepository(Protocol):
     def append(self, event: DomainEvent) -> None: ...
     def list_recent(self, limit: int = 50) -> list[dict[str, object]]: ...
@@ -89,6 +96,7 @@ class UnitOfWork(Protocol):
     reviews: ReviewRepository
     tasks: ComparisonTaskRepository
     scenarios: ScenarioRepository
+    snapshots: SnapshotRepository
     event_log: EventLogRepository
 
     def __enter__(self) -> UnitOfWork: ...

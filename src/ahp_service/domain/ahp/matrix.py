@@ -22,7 +22,7 @@ class PairwiseMatrix:
 
     labels: tuple[str, ...]
     _upper: tuple[tuple[Fraction, ...], ...]
-    _tokens: tuple[tuple[str, ...], ...] | None
+    _tokens: tuple[tuple[str, ...], ...]
 
     @classmethod
     def identity(cls, labels: Sequence[str]) -> PairwiseMatrix:
@@ -30,7 +30,9 @@ class PairwiseMatrix:
         names = _normalize_labels(labels)
         size = len(names)
         upper = tuple(tuple(Fraction(1) for _ in range(i)) for i in range(size))
-        tokens = tuple(tuple("r" for _ in range(i)) for i in range(size))
+        tokens: tuple[tuple[str, ...], ...] = tuple(
+            tuple("r" for _ in range(i)) for i in range(size)
+        )
         return cls(labels=names, _upper=upper, _tokens=tokens)
 
     @classmethod
@@ -59,7 +61,9 @@ class PairwiseMatrix:
                         "Матрица должна быть обратносимметричной: a[i][j] = 1 / a[j][i]"
                     )
         upper = tuple(tuple(table[i][j] for j in range(i)) for i in range(size))
-        tokens = tuple(tuple("k" for _ in range(i)) for i in range(size))
+        tokens: tuple[tuple[str, ...], ...] = tuple(
+            tuple("k" for _ in range(i)) for i in range(size)
+        )
         return cls(labels=names, _upper=upper, _tokens=tokens)
 
     @property
@@ -74,15 +78,14 @@ class PairwiseMatrix:
                 raise InvalidMatrixError("Верхняя пирамида должна быть треугольной")
             for value in row:
                 validate_saaty(value)
-        if self._tokens is not None:
-            if len(self._tokens) != self.size:
-                raise InvalidMatrixError("Размер токенов не совпадает с числом меток")
-            for i, row in enumerate(self._tokens):
-                if len(row) != i:
-                    raise InvalidMatrixError("Пирамида токенов должна быть треугольной")
-                for token in row:
-                    if token not in ("k", "r"):
-                        raise InvalidMatrixError(f"Неизвестный токен суждения: {token!r}")
+        if len(self._tokens) != self.size:
+            raise InvalidMatrixError("Размер токенов не совпадает с числом меток")
+        for i, token_row in enumerate(self._tokens):
+            if len(token_row) != i:
+                raise InvalidMatrixError("Пирамида токенов должна быть треугольной")
+            for token in token_row:
+                if token not in ("k", "r"):
+                    raise InvalidMatrixError(f"Неизвестный токен суждения: {token!r}")
         if self.size == 0:
             raise InvalidMatrixError("Список меток матрицы не может быть пустым")
         if len(set(self.labels)) != self.size:
@@ -99,7 +102,7 @@ class PairwiseMatrix:
         if i == j:
             return True
         a, b = (i, j) if i > j else (j, i)
-        return self._tokens is None or self._tokens[a][b] == "k"
+        return self._tokens[a][b] == "k"
 
     def judge(self, i: int, j: int, value: Fraction | int | str) -> PairwiseMatrix:
         """Задать суждение между элементами ``i`` и ``j`` (``value`` — ``a[i][j]``)."""
@@ -141,8 +144,6 @@ class PairwiseMatrix:
         if i == j:
             return "k"
         a, b = (i, j) if i > j else (j, i)
-        if self._tokens is None:
-            return "k"
         return self._tokens[a][b]
 
     def rows(self) -> tuple[tuple[Fraction, ...], ...]:
@@ -154,7 +155,7 @@ class PairwiseMatrix:
             raise InvalidMatrixError(f"Метка {label!r} уже есть в матрице")
         size = self.size
         upper = (*self._upper, tuple(Fraction(1) for _ in range(size)))
-        tokens = (*(self._tokens or ()), tuple("r" for _ in range(size)))
+        tokens = (*self._tokens, tuple("r" for _ in range(size)))
         return PairwiseMatrix(
             labels=(*self.labels, label),
             _upper=upper,
@@ -169,9 +170,9 @@ class PairwiseMatrix:
         if not isinstance(data.get("values"), list | tuple):
             raise InvalidMatrixError("В сериализованной матрице отсутствуют значения")
         matrix = cls.from_rows(data["labels"], data["values"])  # type: ignore[arg-type]
-        tokens = data.get("tokens")
-        if isinstance(tokens, list | tuple):
-            rows = [tuple(str(row[j]) for j in range(i)) for i, row in enumerate(tokens)]
+        tokens_data = data.get("tokens")
+        if isinstance(tokens_data, list | tuple):
+            rows = [tuple(str(row[j]) for j in range(i)) for i, row in enumerate(tokens_data)]
             matrix = cls(labels=matrix.labels, _upper=matrix._upper, _tokens=tuple(rows))
         return matrix
 

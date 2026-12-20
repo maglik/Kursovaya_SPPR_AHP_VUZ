@@ -2,10 +2,8 @@
 
 from __future__ import annotations
 
-from urllib.parse import quote
-
 from fastapi import APIRouter, Form, Request
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, RedirectResponse, Response
 
 from ahp_service.application.services.tasks import ValidationError
 from ahp_service.presentation.deps import current_user, require_user
@@ -15,7 +13,7 @@ router = APIRouter(tags=["web-auth"])
 
 
 @router.get("/login", response_class=HTMLResponse)
-def login_page(request: Request, error: str | None = None) -> HTMLResponse:
+def login_page(request: Request, error: str | None = None) -> Response:
     if current_user(request) is not None:
         return RedirectResponse("/tasks", status_code=303)
     return render(request, "login.html", {"title": "Вход", "error": error})
@@ -119,5 +117,5 @@ def save_profile(
             priority_criteria=",".join(priority_criteria),
         )
     except ValidationError as exc:
-        return RedirectResponse(f"/profile?error={quote(str(exc))}", status_code=303)
+        return RedirectResponse(f"/profile?error={exc}", status_code=303)
     return RedirectResponse("/profile?saved=1", status_code=303)

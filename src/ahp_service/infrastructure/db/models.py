@@ -143,6 +143,21 @@ class ScenarioRow(Base):
     )
 
 
+class SnapshotRow(Base):
+    __tablename__ = "ranking_snapshots"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    task_id: Mapped[str] = mapped_column(
+        ForeignKey("comparison_tasks.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    method: Mapped[str] = mapped_column(String(32), nullable=False, default="normalize")
+    result_json: Mapped[str] = mapped_column(Text, nullable=False)
+    is_consistent: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=lambda: datetime.now(UTC)
+    )
+
+
 class EventLogRow(Base):
     __tablename__ = "event_log"
 
