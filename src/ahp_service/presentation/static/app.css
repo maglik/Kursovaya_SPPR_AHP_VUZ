@@ -112,6 +112,18 @@ legend { padding: 0 6px; font-weight: 600; }
 .review:last-of-type { border-bottom: none; }
 .subnav { display: flex; gap: 14px; margin-bottom: 14px; }
 
+/* Формулы KaTeX */
+.katex { font-size: 1.06em; }
+.katex-display {
+  margin: 12px 0;
+  padding: 8px 4px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  background: #f7f9fd;
+  border-radius: 8px;
+}
+li .katex-display { margin: 8px 0; }
+
 @media (max-width: 760px) {
   .bar-row { grid-template-columns: 1fr; gap: 4px; }
 }

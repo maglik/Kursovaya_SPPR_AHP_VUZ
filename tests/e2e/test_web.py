@@ -39,6 +39,26 @@ def test_public_pages(client: TestClient) -> None:
     assert "Отзывы" in detail.text
 
 
+def test_katex_assets_served_and_wired(client: TestClient) -> None:
+    index = client.get("/")
+    assert index.status_code == 200
+    assert "/static/vendor/katex/katex.min.css" in index.text
+    assert "/static/vendor/katex/katex.min.js" in index.text
+    assert "/static/vendor/katex/auto-render.min.js" in index.text
+    assert "renderMathInElement" in index.text
+    assert "\\(" in index.text  # формулы в разметке страницы
+    for asset in [
+        "/static/vendor/katex/katex.min.css",
+        "/static/vendor/katex/katex.min.js",
+        "/static/vendor/katex/auto-render.min.js",
+        "/static/vendor/katex/fonts/KaTeX_Main-Regular.woff2",
+        "/static/vendor/katex/fonts/KaTeX_Math-Italic.woff2",
+    ]:
+        response = client.get(asset)
+        assert response.status_code == 200, asset
+        assert len(response.content) > 0
+
+
 def test_programs_filter(client: TestClient) -> None:
     response = client.get("/programs", params={"city": "Москва"})
     assert response.status_code == 200

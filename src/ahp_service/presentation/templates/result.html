@@ -33,7 +33,7 @@
 
   <section class="card">
     <h2>Итоговый рейтинг программ</h2>
-    <p class="muted">Метод: {{ view.method }} · Глобальные приоритеты \(g = Vw\)</p>
+    <p class="muted">Метод: {{ view.method }} · Глобальные приоритеты \(g = Vw\), где \(w\) — веса критериев, \(V\) — матрица локальных приоритетов программ</p>
     <form class="filters" method="get" action="/tasks/{{ task.id }}/result" id="sort-form">
       <label>Сортировка
         <select name="sort">
