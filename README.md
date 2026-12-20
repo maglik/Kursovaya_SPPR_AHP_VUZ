@@ -22,12 +22,30 @@ Python 3.12+, FastAPI, Uvicorn, Jinja2, Pydantic v2, SQLAlchemy 2.0 + SQLite (Po
 
 ## Запуск
 
+### В один клик
+
+- **Windows:** дважды щёлкните `start.bat` (или выполните `.\start.ps1` в PowerShell).
+  Скрипт сам найдёт Python, создаст `.venv`, установит зависимости, запустит сервис и
+  откроет браузер. Если порт 8000 занят, будет выбран свободный порт рядом.
+
+### Вручную
+
 ```powershell
 python -m pip install -e ".[dev]"
 python -m ahp_service
 ```
 
 Откройте `http://127.0.0.1:8000`. База `app_data/ahp.db` создаётся при первом запуске и заполняется демо-данными.
+
+Параметры командной строки: `--host`, `--port`, `--auto-port` (выбрать свободный порт, если занят),
+`--open` (открыть браузер), `--database-url`, `--url-file` (записать фактический URL в файл).
+
+### Docker
+
+```powershell
+docker build -t ahp-service .
+docker run --rm -p 8000:8000 ahp-service
+```
 
 Демо-учётные записи:
 
@@ -55,7 +73,7 @@ python -m ruff check src tests migrations
 python -m mypy
 ```
 
-- Тесты: 113 passed; покрытие — **91 %** (порог 85 % задан в `pyproject.toml`).
+- Тесты: 117 passed; покрытие — **91 %** (порог 85 % задан в `pyproject.toml`).
 - `mypy`: 0 ошибок в 63 файлах.
 - `ruff`: чисто.
 
