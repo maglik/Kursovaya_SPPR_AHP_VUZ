@@ -320,6 +320,68 @@ def delete_scenario(request: Request, scenario_id: int) -> RedirectResponse:
     return RedirectResponse("/scenarios", status_code=303)
 
 
+# --------------------------------------------------------------------------- #
+# Оптимизация портфеля программ (Pyomo/MILO) по AHP-оценкам
+# --------------------------------------------------------------------------- #
+
+
+@router.get("/tasks/{task_id}/portfolio", response_class=HTMLResponse)
+def portfolio_page(
+    request: Request,
+    task_id: str,
+    budget_rub: int | None = None,
+    min_programs: int = 1,
+    max_programs: int = 3,
+    mandatory: list[str] | None = None,
+) -> HTMLResponse:
+    user = require_user(request)
+    tasks = request.app.state.tasks
+    portfolio = request.app.state.portfolio
+    try:
+        task = tasks.get_task(str(user.id), task_id)
+    except NotFoundError:
+        return render(request, "not_found.html", {"title": "Не найдено"}, status_code=404)
+    try:
+        options, _ = portfolio.build_options(str(user.id), task_id)
+    except DomainError:
+        options = []
+    default_budget = budget_rub
+    if default_budget is None:
+        default_budget = sum(item.cost_rub for item in options) or 0
+    solution = None
+    error = None
+    if options and budget_rub is not None:
+        try:
+            solution = portfolio.solve(
+                str(user.id),
+                task_id,
+                budget_rub=budget_rub,
+                min_programs=min_programs,
+                max_programs=max_programs,
+                mandatory_ids=mandatory or [],
+            )
+        except DomainError as exc:
+            error = str(exc)
+    return render(
+        request,
+        "portfolio.html",
+        {
+            "title": f"Оптимальный портфель программ: {task.title}",
+            "task": task,
+            "options": options,
+            "solution": solution,
+            "error": error,
+            "solver_method": portfolio.solver_method,
+            "pyomo_available": portfolio.pyomo_available,
+            "budget_rub": default_budget,
+            "min_programs": min_programs,
+            "max_programs": max_programs,
+            "mandatory": mandatory or [],
+            "has_result": task.result is not None,
+        },
+    )
+
+
 @router.post("/tasks/{task_id}/delete")
 def delete_task(request: Request, task_id: str) -> RedirectResponse:
     user = require_user(request)

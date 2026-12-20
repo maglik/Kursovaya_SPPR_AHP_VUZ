@@ -20,6 +20,8 @@ dependencies = [
     "pwdlib[argon2]>=0.2",
     "itsdangerous>=2.1",
     "python-multipart>=0.0.9",
+    "pyomo>=6.7",
+    "highspy>=1.7",
 ]
 
 [project.optional-dependencies]
@@ -72,4 +74,8 @@ select = ["E", "F", "I", "UP", "B", "SIM"]
 python_version = "3.12"
 mypy_path = "src"
 packages = ["ahp_service"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["pyomo.*", "highspy.*"]
 ignore_missing_imports = true

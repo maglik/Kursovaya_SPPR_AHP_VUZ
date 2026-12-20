@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block content %}
+<p><a href="/tasks/{{ task.id }}/result">← К рейтингу</a> · <a href="/tasks/{{ task.id }}">К сравнениям</a></p>
+<h1>Оптимальный портфель программ: {{ task.title }}</h1>
+
+{% if not has_result %}
+  <div class="alert warn">Сначала рассчитайте рейтинг AHP: оптимизация использует глобальные приоритеты программ как коэффициенты целевой функции. <a href="/tasks/{{ task.id }}">Перейти к сравнениям</a></div>
+{% else %}
+
+<section class="card">
+  <h2>Постановка задачи (MILO)</h2>
+  <p>Выбрать подмножество программ магистратуры, максимизирующее суммарный AHP-приоритет при ограничениях на бюджет, число программ и обязательные альтернативы:</p>
+  \[
+    \max \sum_{i \in P} g_i\, x_i
+  \]
+  \[
+    \sum_{i \in P} c_i\, x_i \le B, \qquad
+    k_{\min} \le \sum_{i \in P} x_i \le k_{\max}, \qquad
+    x_i = 1 \ \forall i \in M, \qquad x_i \in \{0,1\}
+  \]
+  <p class="muted">\(g_i\) — глобальный приоритет программы из AHP, \(c_i\) — стоимость обучения, \(B\) — бюджет, \(M\) — обязательные программы. Решатель:
+    <strong>{{ solver_method }}</strong>{% if pyomo_available %} (Pyomo + HiGHS){% else %} (Pyomo недоступен — используется точный перебор){% endif %}.
+  </p>
+</section>
+
+<section class="card">
+  <h2>Параметры</h2>
+  <form class="form" method="get" action="/tasks/{{ task.id }}/portfolio">
+    <label>Бюджет, ₽
+      <input name="budget_rub" type="number" min="0" step="10000" value="{{ budget_rub }}" required>
+    </label>
+    <label>Минимум программ
+      <input name="min_programs" type="number" min="0" max="{{ options|length }}" value="{{ min_programs }}">
+    </label>
+    <label>Максимум программ
+      <input name="max_programs" type="number" min="1" max="{{ options|length }}" value="{{ max_programs }}">
+    </label>
+    <fieldset>
+      <legend>Обязательные программы</legend>
+      <div class="checkgroup">
+      {% for option in options %}
+        <label class="check">
+          <input type="checkbox" name="mandatory" value="{{ option.id }}" {% if option.id in mandatory %}checked{% endif %}>
+          {{ option.name }} — {{ option.cost_rub | money }} (g = {{ option.score | num(4) }})
+        </label>
+      {% endfor %}
+      </div>
+    </fieldset>
+    <div class="actions">
+      <button class="btn primary" type="submit">Решить задачу оптимизации</button>
+    </div>
+  </form>
+</section>
+
+{% if error %}<div class="alert error">{{ error }}</div>{% endif %}
+
+{% if solution %}
+  {% if solution.is_optimal %}
+    <div class="alert ok">Найден оптимальный портфель: {{ solution.selected|length }} программ(ы), суммарный приоритет {{ solution.total_score | num(4) }}, стоимость {{ solution.total_cost_rub | money }}.</div>
+    <section class="card">
+      <h2>Оптимальный портфель</h2>
+      <table class="table">
+        <thead><tr><th>Программа</th><th>AHP-приоритет \(g_i\)</th><th>Стоимость</th></tr></thead>
+        <tbody>
+        {% for item in solution.selected %}
+          <tr>
+            <td><strong>{{ item.name }}</strong></td>
+            <td>{{ item.score | num(4) }}</td>
+            <td>{{ item.cost_rub | money }}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+        <tfoot>
+          <tr>
+            <th>Итого</th>
+            <th>{{ solution.total_score | num(4) }}</th>
+            <th>{{ solution.total_cost_rub | money }}</th>
+          </tr>
+        </tfoot>
+      </table>
+      <p class="muted">Метод решения: {{ solution.method }}.</p>
+    </section>
+  {% else %}
+    <div class="alert error">{{ solution.message }}</div>
+  {% endif %}
+{% endif %}
+
+<section class="card">
+  <h2>Программы-кандидаты</h2>
+  <table class="table">
+    <thead><tr><th>Программа</th><th>Город</th><th>Форма</th><th>AHP-приоритет</th><th>Стоимость</th></tr></thead>
+    <tbody>
+    {% for option in options %}
+      <tr>
+        <td>{{ option.name }}</td>
+        <td>{{ option.city }}</td>
+        <td>{{ option.study_form }}</td>
+        <td>{{ option.score | num(4) }}</td>
+        <td>{{ option.cost_rub | money }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endif %}
+{% endblock %}

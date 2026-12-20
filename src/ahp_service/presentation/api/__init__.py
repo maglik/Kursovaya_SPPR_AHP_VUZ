@@ -7,6 +7,7 @@ from fastapi.responses import JSONResponse
 
 from ahp_service.application.services.tasks import NotFoundError
 from ahp_service.domain.identity import Roles, User
+from ahp_service.domain.shared.errors import DomainError
 from ahp_service.presentation.deps import current_user
 
 router = APIRouter(tags=["api"])
@@ -140,3 +141,46 @@ def recent_events(
 ) -> list[dict[str, object]]:
     with request.app.state.uow_factory() as uow:
         return uow.event_log.list_recent(limit=limit)
+
+
+@router.get("/tasks/{task_id}/portfolio")
+def task_portfolio(
+    request: Request,
+    task_id: str,
+    user: User = Depends(_user),
+    budget_rub: int = 1000000,
+    min_programs: int = 1,
+    max_programs: int = 3,
+) -> dict[str, object]:
+    """Решить задачу MILO выбора портфеля программ по AHP-оценкам (Pyomo/HiGHS)."""
+    mandatory = request.query_params.getlist("mandatory")
+    try:
+        solution = request.app.state.portfolio.solve(
+            str(user.id),
+            task_id,
+            budget_rub=budget_rub,
+            min_programs=min_programs,
+            max_programs=max_programs,
+            mandatory_ids=mandatory,
+        )
+    except NotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except DomainError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    return {
+        "task_id": task_id,
+        "solver": solution.method,
+        "status": solution.status,
+        "message": solution.message,
+        "total_score": solution.total_score,
+        "total_cost_rub": solution.total_cost_rub,
+        "selected": [
+            {
+                "id": item.option_id,
+                "name": item.name,
+                "score": item.score,
+                "cost_rub": item.cost_rub,
+            }
+            for item in solution.selected
+        ],
+    }

@@ -22,6 +22,7 @@
         <button class="btn primary" type="submit">Сохранить сценарий</button>
       </form>
       <a class="btn" href="/tasks/{{ task.id }}/history">История расчётов</a>
+      <a class="btn" href="/tasks/{{ task.id }}/portfolio">Оптимизация портфеля (Pyomo)</a>
     </div>
     {% if scenarios %}
       <p class="muted">Сохранённые сценарии ({{ scenarios|length }}):</p>
