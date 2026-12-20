@@ -33,40 +33,6 @@ DEFAULT_UNIVERSITIES = [
 ]
 
 
-def _program_payload(
-    university: str,
-    title: str,
-    direction: str,
-    description: str,
-    curriculum: str,
-    requirements: str,
-    study_form: str,
-    duration_years: float,
-    tuition_rub: int,
-    city: str,
-    dormitory: bool,
-    teachers: str,
-    career: str,
-    url: str,
-) -> dict[str, object]:
-    return {
-        "university": university,
-        "title": title,
-        "direction": direction,
-        "description": description,
-        "curriculum": curriculum,
-        "requirements": requirements,
-        "study_form": study_form,
-        "duration_years": duration_years,
-        "tuition_rub": tuition_rub,
-        "city": city,
-        "dormitory": dormitory,
-        "teachers": teachers,
-        "career": career,
-        "url": url,
-    }
-
-
 DEFAULT_PROGRAMS: list[dict[str, object]] = [
     {
         "university": "СПбГЭТУ «ЛЭТИ»",
@@ -159,7 +125,7 @@ DEFAULT_REVIEWS = [
 ]
 
 
-def seed_database(uow_factory, hasher: PasswordHasher) -> None:
+def seed_database(uow_factory) -> None:
     """Заполнить БД демонстрационными данными, если она пуста."""
     with uow_factory() as uow:
         if uow.criteria.list():

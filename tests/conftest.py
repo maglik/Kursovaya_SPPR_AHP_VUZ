@@ -10,7 +10,6 @@ from sqlalchemy.engine import Engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from ahp_service.application.ports import UnitOfWork
 from ahp_service.application.services.catalog import CatalogService
 from ahp_service.application.services.identity import IdentityService
 from ahp_service.application.services.tasks import TaskService
@@ -58,7 +57,7 @@ def uow_factory(engine: Engine, bus: InProcessEventBus) -> UnitOfWorkFactory:
 
 @pytest.fixture()
 def seeded(uow_factory: UnitOfWorkFactory, engine: Engine, hasher: PasswordHasher) -> None:
-    seed_database(uow_factory, hasher)
+    seed_database(uow_factory)
     session_factory = sessionmaker(bind=engine, expire_on_commit=False, future=True)
     with session_factory() as session:
         ensure_users(session, hasher)
@@ -77,8 +76,3 @@ def catalog_service(uow_factory: UnitOfWorkFactory) -> CatalogService:
 @pytest.fixture()
 def task_service(uow_factory: UnitOfWorkFactory) -> TaskService:
     return TaskService(uow_factory)
-
-
-@pytest.fixture()
-def sample_uow(uow_factory: UnitOfWorkFactory) -> UnitOfWork:
-    return uow_factory()

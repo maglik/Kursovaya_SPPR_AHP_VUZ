@@ -28,9 +28,6 @@ _RAW_VALUES: tuple[Fraction, ...] = (
 
 SAATY_VALUES: frozenset[Fraction] = frozenset(_RAW_VALUES)
 
-MAX_VALUE = Fraction(9)
-MIN_VALUE = Fraction(1, 9)
-
 
 def parse_saaty(text: str) -> Fraction:
     """Преобразовать строку вида ``"3"``, ``"1/3"`` или ``"0.5"`` в значение шкалы."""

@@ -40,12 +40,6 @@ class PriorityVector:
         except ValueError as exc:
             raise InvalidMatrixError(f"Метка {label!r} отсутствует в векторе приоритетов") from exc
 
-    def __getitem__(self, index: int) -> float:
-        return self.weights[index]
-
-    def __len__(self) -> int:
-        return len(self.weights)
-
     def as_dict(self) -> dict[str, float]:
         return dict(zip(self.labels, self.weights, strict=True))
 
