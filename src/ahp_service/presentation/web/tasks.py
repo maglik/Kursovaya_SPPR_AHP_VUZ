@@ -94,6 +94,15 @@ def task_page(request: Request, task_id: str, error: str | None = None) -> HTMLR
         code: task.alternative_matrices.get(code) or PairwiseMatrix.identity(alt_ids)
         for code in task.criteria
     }
+    alt_coverage = {
+        code: sum(
+            1
+            for i in range(matrix.size)
+            for j in range(i + 1, matrix.size)
+            if matrix.is_judged(i, j)
+        )
+        for code, matrix in alt_matrices.items()
+    }
     return render(
         request,
         "task.html",
@@ -105,6 +114,7 @@ def task_page(request: Request, task_id: str, error: str | None = None) -> HTMLR
             "saaty_scale": SAATY_SCALE,
             "criteria_matrix": criteria_matrix,
             "alt_matrices": alt_matrices,
+            "alt_coverage": alt_coverage,
             "error": error,
         },
     )

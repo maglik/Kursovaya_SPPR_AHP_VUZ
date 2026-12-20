@@ -89,6 +89,7 @@ legend { padding: 0 6px; font-weight: 600; }
 .table.matrix td, .table.matrix th { text-align: center; white-space: nowrap; }
 .table.matrix td.diag { font-weight: 700; }
 .table.matrix td.reverse { color: var(--muted); }
+.table.matrix td.unjudged select { border-color: #e0a800; background: #fffbea; }
 .row-actions { display: flex; gap: 6px; flex-wrap: wrap; }
 .compare th, .compare td { min-width: 140px; }
 
