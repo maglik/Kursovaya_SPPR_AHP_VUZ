@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Администрирование</h1>
+{% if request.query_params.get('error') %}<div class="alert error">Операция не выполнена: проверьте данные.</div>{% endif %}
+
+<nav class="subnav">
+  <a href="#criteria">Критерии</a>
+  <a href="#universities">Вузы</a>
+  <a href="#programs">Программы</a>
+</nav>
+
+<section class="card" id="criteria">
+  <h2>Критерии</h2>
+  <table class="table">
+    <thead><tr><th>Код</th><th>Название</th><th>Направление</th><th>Активен</th><th></th></tr></thead>
+    <tbody>
+    {% for c in criteria %}
+      <tr>
+        <td><code>{{ c.code }}</code></td>
+        <td>{{ c.name }}</td>
+        <td>{{ 'максимизировать' if c.direction == 'maximize' else 'минимизировать' }}</td>
+        <td>{{ 'да' if c.active else 'нет' }}</td>
+        <td class="row-actions">
+          <form method="post" action="/admin/criteria/{{ c.id }}/toggle" class="inline-form">
+            <input type="hidden" name="active" value="{{ '0' if c.active else '1' }}">
+            <button class="btn small">{{ 'Отключить' if c.active else 'Включить' }}</button>
+          </form>
+          <form method="post" action="/admin/criteria/{{ c.id }}/delete" class="inline-form">
+            <button class="btn small danger">Удалить</button>
+          </form>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <h3>Добавить критерий</h3>
+  <form class="form" method="post" action="/admin/criteria">
+    <label>Код <input name="code" required placeholder="internships"></label>
+    <label>Название <input name="name" required placeholder="Стажировки и практика"></label>
+    <label>Описание <input name="description"></label>
+    <label>Направление
+      <select name="direction"><option value="maximize">максимизировать</option><option value="minimize">минимизировать</option></select>
+    </label>
+    <button class="btn primary" type="submit">Добавить</button>
+  </form>
+</section>
+
+<section class="card" id="universities">
+  <h2>Вузы</h2>
+  <table class="table">
+    <thead><tr><th>Название</th><th>Город</th><th>Рейтинг</th><th>Сайт</th><th></th></tr></thead>
+    <tbody>
+    {% for u in universities %}
+      <tr>
+        <td>{{ u.name }}</td><td>{{ u.city }}</td><td>{{ u.rating }}</td>
+        <td>{% if u.website %}<a href="{{ u.website }}" target="_blank" rel="noopener">{{ u.website }}</a>{% endif %}</td>
+        <td><form method="post" action="/admin/universities/{{ u.id }}/delete" class="inline-form"><button class="btn small danger">Удалить</button></form></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <h3>Добавить вуз</h3>
+  <form class="form" method="post" action="/admin/universities">
+    <label>Название <input name="name" required></label>
+    <label>Город <input name="city"></label>
+    <label>Рейтинг <input name="rating" type="number" step="0.1" min="0" max="5" value="4.5"></label>
+    <label>Сайт <input name="website"></label>
+    <button class="btn primary" type="submit">Добавить</button>
+  </form>
+</section>
+
+<section class="card" id="programs">
+  <h2>Программы магистратуры</h2>
+  <table class="table">
+    <thead><tr><th>Программа</th><th>Вуз</th><th>Город</th><th>Стоимость</th><th>Архив</th><th></th></tr></thead>
+    <tbody>
+    {% for p in programs %}
+      <tr>
+        <td><a href="/programs/{{ p.id }}">{{ p.title }}</a></td>
+        <td>{{ p.university_name }}</td>
+        <td>{{ p.city }}</td>
+        <td>{{ p.tuition_rub | money }}</td>
+        <td>{{ 'да' if p.archived else 'нет' }}</td>
+        <td class="row-actions">
+          <form method="post" action="/admin/programs/{{ p.id }}/archive" class="inline-form"><button class="btn small">В архив</button></form>
+          <form method="post" action="/admin/programs/{{ p.id }}/delete" class="inline-form"><button class="btn small danger">Удалить</button></form>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <h3>Добавить программу</h3>
+  <form class="form" method="post" action="/admin/programs">
+    <label>Вуз
+      <select name="university_id" required>
+        {% for u in universities %}<option value="{{ u.id }}">{{ u.name }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Название программы <input name="title" required></label>
+    <label>Направление / код <input name="direction" placeholder="01.04.02"></label>
+    <label>Описание <textarea name="description" rows="2"></textarea></label>
+    <label>Учебный план <textarea name="curriculum" rows="2"></textarea></label>
+    <label>Требования <textarea name="requirements" rows="2"></textarea></label>
+    <label>Форма обучения
+      <select name="study_form"><option>очная</option><option>очно-заочная</option><option>заочная</option><option>дистанционная</option></select>
+    </label>
+    <label>Срок обучения, лет <input name="duration_years" type="number" step="0.5" min="0.5" value="2"></label>
+    <label>Стоимость, ₽ <input name="tuition_rub" type="number" step="1000" min="0" value="300000"></label>
+    <label>Город <input name="city"></label>
+    <label class="check"><input type="checkbox" name="dormitory" value="1"> Есть общежитие</label>
+    <label>Преподаватели <textarea name="teachers" rows="2"></textarea></label>
+    <label>Карьерные перспективы <textarea name="career" rows="2"></textarea></label>
+    <label>Ссылка <input name="url"></label>
+    <button class="btn primary" type="submit">Добавить программу</button>
+  </form>
+</section>
+{% endblock %}

@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Вход</h1>
+{% if error %}<div class="alert error">Неверное имя пользователя или пароль.</div>{% endif %}
+<form class="card form" method="post" action="/login">
+  <label>Имя пользователя
+    <input name="username" required autocomplete="username" placeholder="applicant">
+  </label>
+  <label>Пароль
+    <input name="password" type="password" required autocomplete="current-password" placeholder="applicant123">
+  </label>
+  <div class="actions">
+    <button class="btn primary" type="submit">Войти</button>
+    <a class="btn" href="/register">Регистрация</a>
+  </div>
+</form>
+<p class="muted">Демо-учётные записи: <code>applicant / applicant123</code>, <code>admin / admin123</code>.</p>
+{% endblock %}

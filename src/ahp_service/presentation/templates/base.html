@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ title }} · СППР AHP</title>
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="/">СППР · AHP</a>
+  <nav class="nav">
+    <a href="/programs">Программы</a>
+    <a href="/compare">Сравнение</a>
+    {% if user %}
+      <a href="/tasks">Мои задачи</a>
+      <a href="/tasks/new">Новая задача</a>
+      <a href="/profile">Профиль</a>
+      {% if user.role == 'admin' %}<a href="/admin">Админ</a>{% endif %}
+    {% endif %}
+  </nav>
+  <div class="authbox">
+    {% if user %}
+      <span class="muted">{{ user.display_name }} ({{ user.role }})</span>
+      <form method="post" action="/logout"><button class="link">Выйти</button></form>
+    {% else %}
+      <a href="/login">Вход</a>
+      <a href="/register">Регистрация</a>
+    {% endif %}
+  </div>
+</header>
+<main class="container">
+  {% block content %}{% endblock %}
+</main>
+<footer class="footer">
+  Курсовая работа по СППР · метод анализа иерархий (AHP) · выбор программы магистратуры
+</footer>
+</body>
+</html>

@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block content %}
+<p><a href="/programs">← К списку программ</a></p>
+<h1>{{ program.title }}</h1>
+<p class="lead">{{ program.university_name }} · {{ program.city }} · <span class="badge">{{ program.direction }}</span></p>
+<p>Рейтинг: <strong>★ {{ program.rating }}</strong> · Стоимость: <strong>{{ program.tuition_rub | money }}</strong>
+   · {{ program.study_form }}, {{ program.duration_years }} г. · Общежитие: {{ 'да' if program.dormitory else 'нет' }}</p>
+
+<section class="grid two">
+  <article class="card"><h3>Описание</h3><p>{{ program.description or '—' }}</p></article>
+  <article class="card"><h3>Учебный план</h3><p>{{ program.curriculum or '—' }}</p></article>
+  <article class="card"><h3>Требования к поступлению</h3><p>{{ program.requirements or '—' }}</p></article>
+  <article class="card"><h3>Преподаватели</h3><p>{{ program.teachers or '—' }}</p></article>
+  <article class="card"><h3>Карьерные перспективы</h3><p>{{ program.career or '—' }}</p></article>
+  <article class="card"><h3>Ссылки</h3>
+    {% if program.url %}<p><a href="{{ program.url }}" target="_blank" rel="noopener">{{ program.url }}</a></p>{% else %}<p>—</p>{% endif %}
+  </article>
+</section>
+
+<section class="card" id="reviews">
+  <h2>Отзывы ({{ program.reviews | length }})</h2>
+  {% for review in program.reviews %}
+    <div class="review">
+      <strong>{{ review.author }}</strong> · ★ {{ review.rating }}
+      <p>{{ review.text }}</p>
+      {% if user and user.role == 'admin' %}
+      <form method="post" action="/reviews/{{ review.id }}/delete">
+        <input type="hidden" name="program_id" value="{{ program.id }}">
+        <button class="link danger">Удалить</button>
+      </form>
+      {% endif %}
+    </div>
+  {% else %}
+    <p class="muted">Отзывов пока нет.</p>
+  {% endfor %}
+
+  {% if user %}
+  <h3>Оставить отзыв</h3>
+  <form class="form" method="post" action="/programs/{{ program.id }}/reviews">
+    <label>Автор <input name="author" required value="{{ user.display_name }}"></label>
+    <label>Оценка
+      <select name="rating">
+        {% for r in [5, 4, 3, 2, 1] %}<option value="{{ r }}">{{ r }} ★</option>{% endfor %}
+      </select>
+    </label>
+    <label>Текст <textarea name="text" rows="3"></textarea></label>
+    <button class="btn primary" type="submit">Отправить</button>
+  </form>
+  {% else %}
+  <p class="muted"><a href="/login">Войдите</a>, чтобы оставить отзыв.</p>
+  {% endif %}
+</section>
+{% endblock %}

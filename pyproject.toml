@@ -50,6 +50,10 @@ select = ["E", "F", "I", "UP", "B", "SIM"]
 
 [tool.ruff.lint.per-file-ignores]
 "src/ahp_service/infrastructure/db/seed.py" = ["E501"]
+"src/ahp_service/presentation/api/__init__.py" = ["B008"]
+"src/ahp_service/presentation/web/auth.py" = ["B008"]
+"src/ahp_service/presentation/web/catalog.py" = ["B008"]
+"src/ahp_service/presentation/web/tasks.py" = ["B008"]
 
 [tool.mypy]
 python_version = "3.12"

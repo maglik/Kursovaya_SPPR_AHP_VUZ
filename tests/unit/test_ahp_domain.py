@@ -335,16 +335,27 @@ class TestComparisonTask:
             isinstance(e, AlternativeMatrixChanged) and e.criterion == "cost" for e in events
         )
 
-    def test_calculate_requires_matrices(self) -> None:
+    def test_calculate_has_default_identity_matrices(self) -> None:
         task = self._task()
-        with pytest.raises(IncompleteTaskError, match="Матрица критериев"):
-            task.calculate()
-        task.set_criteria_judgement(0, 1, 2)
-        task.set_criteria_judgement(0, 2, 3)
-        task.set_criteria_judgement(1, 2, 2)
-        task.ensure_criteria_matrix()
-        with pytest.raises(IncompleteTaskError, match="матрицы альтернатив"):
-            task.calculate()
+        # Сразу после создания матрица критериев и матрицы альтернатив
+        # инициализируются единичными (все сравнения равны 1).
+        assert task.criteria_matrix is not None
+        assert task.criteria_matrix.size == 3
+        assert set(task.alternative_matrices) == set(self.criteria)
+        result = task.calculate()
+        assert result.is_consistent
+        # Все альтернативы равнозначны: одинаковые глобальные приоритеты.
+        scores = {round(item.score, 6) for item in result.scores}
+        assert scores == {round(1 / 3, 6)}
+        assert all(item.rank == 1 for item in result.scores)
+
+    def test_removed_criterion_is_restored_as_identity(self) -> None:
+        task = self._task()
+        task.set_alternative_judgement("cost", 0, 1, 3)
+        task.remove_criterion("cost")
+        task.add_criterion("cost")
+        assert "cost" in task.alternative_matrices
+        assert task.alternative_matrices["cost"].value(0, 1) == 1
 
     def test_full_calculation_produces_ranking(self) -> None:
         task = self._task()

@@ -162,3 +162,37 @@ def test_matrix_serialization_round_trip() -> None:
     )
     restored = serialization.load_matrix(serialization.dump_matrix(matrix))
     assert restored == matrix
+
+
+def test_legacy_task_without_some_matrices_is_completed_with_identity(
+    uow_factory: UnitOfWorkFactory, seeded
+) -> None:
+    """Задача, сохранённая до появления матриц по умолчанию, всё равно считается."""
+    import json
+
+    from ahp_service.infrastructure.db.models import TaskRow
+
+    with uow_factory() as uow:
+        session = uow.tasks._session  # noqa: SLF001 - проверка восстановления строки БД
+        session.add(
+            TaskRow(
+                id="legacy-task",
+                owner_id="applicant-1",
+                title="Старая задача",
+                criteria_json=json.dumps(["reputation", "tuition"]),
+                alternatives_json=json.dumps([["1", "ЛЭТИ"], ["2", "ИТМО"]]),
+                criteria_matrix_json=None,
+                alternative_matrices_json="{}",
+                result_json=None,
+            )
+        )
+        session.flush()
+        uow.commit()
+    with uow_factory() as uow:
+        task = uow.tasks.get("legacy-task")
+        assert task is not None
+        assert task.criteria_matrix is not None
+        assert set(task.alternative_matrices) == {"reputation", "tuition"}
+        result = task.calculate()
+        assert result.is_consistent
+        assert len(result.scores) == 2

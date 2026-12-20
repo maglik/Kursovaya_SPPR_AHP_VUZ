@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Мои задачи выбора</h1>
+<p><a class="btn primary" href="/tasks/new">Новая задача выбора</a></p>
+{% if tasks %}
+<table class="table">
+  <thead><tr><th>Название</th><th>Критериев</th><th>Программ</th><th>Статус</th><th>Лидер</th><th></th></tr></thead>
+  <tbody>
+    {% for task in tasks %}
+    <tr>
+      <td><strong>{{ task.title }}</strong></td>
+      <td>{{ task.criteria_count }}</td>
+      <td>{{ task.alternatives_count }}</td>
+      <td>{% if task.has_result %}<span class="badge ok">рассчитана</span>{% else %}<span class="badge">черновик</span>{% endif %}</td>
+      <td>{{ task.winner_name or '—' }}</td>
+      <td class="row-actions">
+        <a class="btn small" href="/tasks/{{ task.id }}">Сравнения</a>
+        <a class="btn small" href="/tasks/{{ task.id }}/result">Рейтинг</a>
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="muted">Задач пока нет. Создайте первую задачу выбора.</p>
+{% endif %}
+{% endblock %}

@@ -132,10 +132,16 @@ class ComparisonTask:
         alt_ids = [alt_id for alt_id, _ in self.alternatives]
         if len(set(alt_ids)) != len(alt_ids):
             raise IncompleteTaskError("Идентификаторы альтернатив должны быть уникальны")
-        self.alternative_matrices = self.alternative_matrices or {}
+        self.alternative_matrices = dict(self.alternative_matrices or {})
         self._events = self._events or []
-        if self.criteria_matrix is not None:
+        if self.criteria_matrix is None:
+            self.criteria_matrix = PairwiseMatrix.identity(self.criteria)
+        else:
             self._check_criteria_matrix(self.criteria_matrix)
+        alt_labels = tuple(alt_ids)
+        for code in self.criteria:
+            if code not in self.alternative_matrices:
+                self.alternative_matrices[code] = PairwiseMatrix.identity(alt_labels)
         for code, matrix in self.alternative_matrices.items():
             self._check_alternative_matrix(code, matrix)
 
@@ -203,6 +209,8 @@ class ComparisonTask:
         self.criteria = (*self.criteria, code)
         if self.criteria_matrix is not None:
             self.criteria_matrix = self.criteria_matrix.with_label(code)
+        alt_ids = tuple(alt_id for alt_id, _ in self.alternatives)
+        self.alternative_matrices[code] = PairwiseMatrix.identity(alt_ids)
         self.result = None
         self._record(CriterionAdded(task_id=self.id, criterion=code))
 
@@ -270,6 +278,7 @@ class ComparisonTask:
         matrix = self.criteria_matrix or PairwiseMatrix.identity(self.criteria)
         updated = matrix.judge(i, j, value)
         self.criteria_matrix = updated
+        self.result = None
         report = AhpCalculator.consistency(updated)
         self._record(
             CriteriaMatrixChanged(
@@ -293,12 +302,14 @@ class ComparisonTask:
         if self.criteria_matrix is None:
             return
         self.criteria_matrix = self.criteria_matrix.reset(i, j)
+        self.result = None
 
     def set_alternative_judgement(self, criterion: str, i: int, j: int, value: object) -> None:
         """Задать суждение ``a[i][j]`` в матрице альтернатив по критерию."""
         matrix = self.ensure_alternative_matrix(criterion)
         updated = matrix.judge(i, j, value)
         self.alternative_matrices[criterion] = updated
+        self.result = None
         report = AhpCalculator.consistency(updated)
         alt_ids = tuple(alt_id for alt_id, _ in self.alternatives)
         self._record(
@@ -323,6 +334,7 @@ class ComparisonTask:
     def reset_alternative_judgement(self, criterion: str, i: int, j: int) -> None:
         matrix = self.ensure_alternative_matrix(criterion)
         self.alternative_matrices[criterion] = matrix.reset(i, j)
+        self.result = None
 
     # ------------------------------------------------------------------ #
     # Расчёт
