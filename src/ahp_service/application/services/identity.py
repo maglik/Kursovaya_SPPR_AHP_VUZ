@@ -8,6 +8,8 @@ from ahp_service.domain.identity import ApplicantProfile, Roles, User
 
 
 class IdentityService:
+    """Регистрация, аутентификация, роли и профиль абитуриента."""
+
     def __init__(self, uow_factory: UnitOfWorkFactory, hasher: PasswordHasher) -> None:
         self._uow_factory = uow_factory
         self._hasher = hasher

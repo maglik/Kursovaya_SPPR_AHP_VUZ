@@ -26,3 +26,7 @@ Thumbs.db
 .coverage
 .coverage.*
 htmlcov/
+
+# Артефакты сборки документации (MkDocs)
+site/
+.cache/

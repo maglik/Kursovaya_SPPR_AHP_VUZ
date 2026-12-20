@@ -66,20 +66,31 @@ python -m ruff check src tests migrations
 python -m mypy
 ```
 
-- Тесты: 117 passed; покрытие — **91 %** (порог 85 % задан в `pyproject.toml`).
+- Тесты: 123 passed; покрытие — **92 %** (порог 85 % задан в `pyproject.toml`).
 - `mypy`: 0 ошибок в 63 файлах.
 - `ruff`: чисто.
 
-## Документация
+## Документация (Docs as Code)
+
+Сайт документации собирается из Markdown-файлов в `docs/` и docstrings исходного кода через **MkDocs + Material + mkdocstrings** (конфигурация `mkdocs.yml`).
+
+```powershell
+python -m pip install -e ".[docs]"
+python -m mkdocs serve          # локальный просмотр: http://127.0.0.1:8000
+python -m mkdocs build --strict # сборка сайта в site/
+```
 
 - [Постановка задачи](docs/01-postanovka-zadachi.md)
 - [Архитектура](docs/02-arhitektura.md)
 - [Руководство пользователя](docs/03-rukovodstvo-polzovatelya.md)
 - [REST API](docs/04-api.md)
 - [Оптимизация портфеля (Pyomo / MILO)](docs/05-pyomo-optimization.md)
+- [Справочник API (автосборка из docstrings)](docs/reference/index.md)
 - [ADR 0001. Стек](docs/adr/0001-stack.md)
 - [ADR 0002. DDD и событийная архитектура](docs/adr/0002-ddd-event-architecture.md)
 - [ADR 0003. Pyomo-оптимизация](docs/adr/0003-pyomo-optimization.md)
+
+CI-пайплайн `.github/workflows/docs.yml` собирает сайт с `--strict` на каждый push/PR и публикует его на GitHub Pages (`https://maglik.github.io/Kursovaya_SPPR_AHP_VUZ/`).
 
 ## Структура
 

@@ -23,6 +23,13 @@ class ValidationError(DomainError):
 
 
 class TaskService:
+    """Сценарии работы с задачами выбора AHP.
+
+    Создание задачи, ввод и сброс суждений, управление критериями и
+    альтернативами, расчёт рейтинга со снимком истории, а также сценарии
+    (сохранённые задачи) пользователя.
+    """
+
     def __init__(self, uow_factory: UnitOfWorkFactory) -> None:
         self._uow_factory = uow_factory
 
