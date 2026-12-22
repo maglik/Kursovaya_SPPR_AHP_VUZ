@@ -67,6 +67,11 @@ def main(argv: list[str] | None = None) -> None:  # pragma: no cover - запу�
     )
     parser.add_argument("--open", action="store_true", help="Открыть браузер после запуска")
     parser.add_argument(
+        "--demo",
+        action="store_true",
+        help="Подготовить готовую демо-задачу: матрицы, рейтинг, история, сценарий и портфель",
+    )
+    parser.add_argument(
         "--url-file",
         default=os.environ.get("AHP_URL_FILE", ""),
         help="Файл, в который записать фактический URL сервера",
@@ -92,6 +97,15 @@ def main(argv: list[str] | None = None) -> None:  # pragma: no cover - запу�
         path.write_text(url, encoding="utf-8")
 
     app = create_app(database_url=args.database_url)
+    if args.demo:
+        from ahp_service.demo import seed_demo
+
+        state = app.state
+        task_id = seed_demo(state.identity, state.catalog, state.tasks, state.portfolio)
+        print(
+            f"Демо-задача готова: {url}/tasks/{task_id}  "
+            f"(вход: applicant / applicant123, раздел «Мои задачи»)"
+        )
     if args.open:
         _open_browser_later(url)
     print(f"Сервис запущен: {url}  (документация API: {url}/docs)")
