@@ -38,6 +38,7 @@ nav:
   - Постановка задачи: 01-postanovka-zadachi.md
   - Архитектура: 02-arhitektura.md
   - Руководство пользователя: 03-rukovodstvo-polzovatelya.md
+  - Тест-кейсы для демонстрации: 06-demo-test-cases.md
   - REST API: 04-api.md
   - Оптимизация портфеля (Pyomo): 05-pyomo-optimization.md
   - Решения (ADR):
