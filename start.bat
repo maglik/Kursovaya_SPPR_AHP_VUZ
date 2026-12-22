@@ -41,6 +41,6 @@ if errorlevel 1 (
     exit /b 1
 )
 
-echo [3/3] Запускаем сервис (браузер откроется автоматически)...
-"%PYTHON%" -m ahp_service --open --auto-port
+echo [3/3] Готовим демо-задачу и запускаем сервис (браузер откроется автоматически)...
+"%PYTHON%" -m ahp_service --open --auto-port --demo
 pause

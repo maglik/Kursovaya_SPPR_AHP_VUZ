@@ -64,6 +64,47 @@ def test_url_file_written(tmp_path, monkeypatch) -> None:
     assert captured["host"] == "127.0.0.1"
 
 
+def test_demo_flag_seeds_ready_task(tmp_path, monkeypatch) -> None:
+    """``--demo`` вызывает seed_demo до запуска сервера и передаёт ему сервисы."""
+    import types
+
+    import ahp_service.__main__ as entry
+
+    state = types.SimpleNamespace(
+        identity=object(), catalog=object(), tasks=object(), portfolio=object()
+    )
+    fake_app = types.SimpleNamespace(state=state)
+    captured: dict[str, object] = {}
+
+    def fake_run(app, host, port, log_level="info"):  # noqa: ANN001, ANN202
+        captured["app"] = app
+
+    def fake_seed(identity, catalog, tasks, portfolio):  # noqa: ANN001, ANN202
+        captured["seeded"] = (identity, catalog, tasks, portfolio)
+        return "task123"
+
+    monkeypatch.setattr("uvicorn.run", fake_run)
+    monkeypatch.setattr("ahp_service.presentation.app.create_app", lambda database_url: fake_app)
+    monkeypatch.setattr(entry, "_open_browser_later", lambda url, delay=1.5: None)
+    monkeypatch.setattr("ahp_service.demo.seed_demo", fake_seed)
+
+    entry.main(
+        [
+            "--host",
+            "127.0.0.1",
+            "--port",
+            "8124",
+            "--demo",
+            "--url-file",
+            str(tmp_path / "url.txt"),
+            "--database-url",
+            "sqlite://",
+        ]
+    )
+    assert captured["app"] is fake_app
+    assert captured["seeded"] == (state.identity, state.catalog, state.tasks, state.portfolio)
+
+
 def test_auto_port_flag_picks_free_port(tmp_path, monkeypatch) -> None:
     import ahp_service.__main__ as entry
 
