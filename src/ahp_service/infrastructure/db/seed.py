@@ -23,6 +23,20 @@ DEFAULT_CRITERIA = [
         5,
     ),
     ("career", "Карьерные перспективы", "Трудоустройство, связи с работодателями", "maximize", 6),
+    (
+        "scholarships",
+        "Стипендии и гранты",
+        "Стипендии, гранты, скидки и рассрочка оплаты",
+        "maximize",
+        7,
+    ),
+    (
+        "international",
+        "Международные возможности",
+        "Двойные дипломы, зарубежные стажировки, англоязычные дисциплины",
+        "maximize",
+        8,
+    ),
 ]
 
 DEFAULT_UNIVERSITIES = [
@@ -126,11 +140,18 @@ DEFAULT_REVIEWS = [
 
 
 def seed_database(uow_factory) -> None:
-    """Заполнить БД демонстрационными данными, если она пуста."""
+    """Заполнить БД демонстрационными данными, если она пуста.
+
+    В уже заполненную базу добавляет только недостающие критерии из
+    ``DEFAULT_CRITERIA`` (например, после расширения их списка), не изменяя
+    существующие критерии, вузы, программы и отзывы.
+    """
     with uow_factory() as uow:
-        if uow.criteria.list():
-            return
+        existing_criteria = uow.criteria.list()
+        known_codes = {criterion.code for criterion in existing_criteria}
         for code, name, description, direction, order in DEFAULT_CRITERIA:
+            if code in known_codes:
+                continue
             uow.criteria.add(
                 Criterion(
                     code=code,
@@ -141,6 +162,9 @@ def seed_database(uow_factory) -> None:
                     order=order,
                 )
             )
+        if existing_criteria:
+            uow.commit()
+            return
         universities: dict[str, University] = {}
         for name, city, rating, website in DEFAULT_UNIVERSITIES:
             university = uow.universities.add(

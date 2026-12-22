@@ -70,7 +70,7 @@ python -m ruff check src tests migrations
 python -m mypy
 ```
 
-- Тесты: **140 passed**; покрытие — **92,5 %** (порог 85 % задан в `pyproject.toml`).
+- Тесты: **141 passed**; покрытие — **92,6 %** (порог 85 % задан в `pyproject.toml`).
 - `mypy`: 0 ошибок в 64 файлах.
 - `ruff`: чисто.
 

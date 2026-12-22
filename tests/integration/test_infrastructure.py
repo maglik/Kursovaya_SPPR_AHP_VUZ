@@ -12,6 +12,7 @@ from ahp_service.domain.ahp.task import (
     RankingCalculated,
 )
 from ahp_service.infrastructure.db.engine import UnitOfWorkFactory
+from ahp_service.infrastructure.db.seed import seed_database
 from ahp_service.infrastructure.events import InProcessEventBus
 
 
@@ -19,8 +20,17 @@ def test_seed_creates_catalog_and_users(
     catalog_service: CatalogService, identity_service: IdentityService, seeded
 ) -> None:
     criteria = catalog_service.list_criteria(active_only=True)
-    assert len(criteria) == 6
-    assert criteria[0].code == "reputation"
+    assert len(criteria) == 8
+    assert [criterion.code for criterion in criteria] == [
+        "reputation",
+        "tuition",
+        "location",
+        "curriculum",
+        "reviews",
+        "career",
+        "scholarships",
+        "international",
+    ]
     programs = catalog_service.list_programs()
     assert len(programs) == 4
     assert all(program.university_name for program in programs)
@@ -28,6 +38,25 @@ def test_seed_creates_catalog_and_users(
     assert admin is not None and admin.is_admin
     applicant = identity_service.authenticate("applicant", "applicant123")
     assert applicant is not None and not applicant.is_admin
+
+
+def test_seed_adds_missing_default_criteria(
+    catalog_service: CatalogService, uow_factory: UnitOfWorkFactory, seeded
+) -> None:
+    """Повторный сид на старой базе добавляет только новые критерии, без дублей."""
+    for code in ("scholarships", "international"):
+        criterion = catalog_service.get_criterion_by_code(code)
+        catalog_service.delete_criterion(criterion.id or 0)
+    assert len(catalog_service.list_criteria()) == 6
+
+    seed_database(uow_factory)
+    criteria = catalog_service.list_criteria(active_only=True)
+    assert len(criteria) == 8
+    assert [criterion.code for criterion in criteria][-2:] == ["scholarships", "international"]
+
+    seed_database(uow_factory)
+    assert len(catalog_service.list_criteria()) == 8
+    assert len(catalog_service.list_programs()) == 4
 
 
 def test_register_and_authenticate(identity_service: IdentityService) -> None:
