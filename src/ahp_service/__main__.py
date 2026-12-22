@@ -101,10 +101,10 @@ def main(argv: list[str] | None = None) -> None:  # pragma: no cover - запу�
         from ahp_service.demo import seed_demo
 
         state = app.state
-        task_id = seed_demo(state.identity, state.catalog, state.tasks, state.portfolio)
+        seed_demo(state.identity, state.catalog, state.tasks, state.portfolio)
         print(
-            f"Демо-задача готова: {url}/tasks/{task_id}  "
-            f"(вход: applicant / applicant123, раздел «Мои задачи»)"
+            f"Демо-задачи готовы: {url}/tasks  "
+            "(3 критерия и 8 критериев; вход: applicant / applicant123, раздел «Мои задачи»)"
         )
     if args.open:
         _open_browser_later(url)

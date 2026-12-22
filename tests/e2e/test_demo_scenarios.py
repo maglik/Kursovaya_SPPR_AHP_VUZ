@@ -46,6 +46,77 @@ EXPECTED_CONTRIBUTIONS = {
     "3": {"reputation": "0.0868", "tuition": "0.0745", "location": "0.0563"},
     "4": {"reputation": "0.0517", "tuition": "0.0231", "location": "0.0325"},
 }
+FULL_TITLE = "Выбор магистратуры 2027 (8 критериев)"
+FULL_SCENARIO = "Полный выбор — 8 критериев"
+FULL_CRITERIA = [
+    "reputation",
+    "tuition",
+    "location",
+    "curriculum",
+    "reviews",
+    "career",
+    "scholarships",
+    "international",
+]
+FULL_WEIGHTS = [
+    "0.2509",
+    "0.1243",
+    "0.0682",
+    "0.1662",
+    "0.0747",
+    "0.1662",
+    "0.0747",
+    "0.0747",
+]
+FULL_SCORES = {"1": "0.2558", "2": "0.2990", "3": "0.1997", "4": "0.2454"}
+FULL_CONTRIBUTIONS = {
+    "1": {
+        "reputation": "0.0475",
+        "tuition": "0.0327",
+        "location": "0.0204",
+        "curriculum": "0.0468",
+        "reviews": "0.0262",
+        "career": "0.0464",
+        "scholarships": "0.0214",
+        "international": "0.0144",
+    },
+    "2": {
+        "reputation": "0.0880",
+        "tuition": "0.0175",
+        "location": "0.0204",
+        "curriculum": "0.0399",
+        "reviews": "0.0262",
+        "career": "0.0651",
+        "scholarships": "0.0107",
+        "international": "0.0311",
+    },
+    "3": {
+        "reputation": "0.0274",
+        "tuition": "0.0565",
+        "location": "0.0204",
+        "curriculum": "0.0234",
+        "reviews": "0.0141",
+        "career": "0.0274",
+        "scholarships": "0.0214",
+        "international": "0.0090",
+    },
+    "4": {
+        "reputation": "0.0880",
+        "tuition": "0.0175",
+        "location": "0.0068",
+        "curriculum": "0.0561",
+        "reviews": "0.0082",
+        "career": "0.0274",
+        "scholarships": "0.0214",
+        "international": "0.0201",
+    },
+}
+FULL_RANKING_ORDER = [
+    ("1", TITLES["2"]),
+    ("2", TITLES["1"]),
+    ("3", TITLES["4"]),
+    ("4", TITLES["3"]),
+]
 
 
 @pytest.fixture()
@@ -621,19 +692,167 @@ def test_demo_tc18_errors_and_access(client: TestClient) -> None:
     assert "не входит в шкалу Саати 1–9" in client.get(invalid.headers["location"]).text
 
 
+def test_demo_tc20_form_accepts_all_eight_criteria(client: TestClient) -> None:
+    _login(client)
+    created = client.post(
+        "/tasks",
+        data={"title": "Все 8 критериев", "criteria": FULL_CRITERIA, "programs": PROGRAMS},
+        follow_redirects=False,
+    )
+    assert created.status_code == 303
+    task_id = created.headers["location"].rsplit("/", 1)[-1]
+    page = client.get(f"/tasks/{task_id}").text
+    assert page.count("Шаг 2. Сравнение программ по критерию") == 8
+    assert page.count("0/6") == 8
+    assert "ОС = 0.0000 — согласована" in page
+    response = client.post(
+        f"/tasks/{task_id}/criteria-judgement",
+        data={"i": 0, "j": 1, "value": "2"},
+        follow_redirects=False,
+    )
+    assert response.status_code == 303
+    assert "ОС = 0.0047 — согласована" in client.get(f"/tasks/{task_id}").text
+
+
+def test_demo_tc20_full_eight_criteria_scenario(client: TestClient) -> None:
+    """TC-20: полный выбор по 8 критериям — матрицы, рейтинг, история, портфели."""
+    state = client.app.state
+    seed_demo(state.identity, state.catalog, state.tasks, state.portfolio)
+    _login(client)
+    tasks_payload = client.get("/api/tasks").json()
+    full = next(item for item in tasks_payload if item["title"] == FULL_TITLE)
+    task_id = full["id"]
+    assert full["criteria_count"] == 8
+    assert full["alternatives_count"] == 4
+    assert full["has_result"] is True
+    assert full["winner"] == TITLES["2"]
+
+    task_page = client.get(f"/tasks/{task_id}").text
+    assert "ОС = 0.0109 — согласована" in task_page
+    assert task_page.count("ОС = 0.0038 — согласована") == 3
+    assert task_page.count("ОС = 0.0225 — согласована") == 2
+    assert task_page.count("ОС = 0.0263 — согласована") == 1
+    assert task_page.count("ОС = 0.0000 — согласована") == 2
+    assert task_page.count("Шаг 2. Сравнение программ по критерию") == 8
+    assert task_page.count("6/6") == 8
+
+    result_page = client.get(f"/tasks/{task_id}/result").text
+    assert "Все матрицы согласованы (ОС ≤ 0,1). Рейтинг можно интерпретировать." in result_page
+    assert _bar_labels(result_page) == FULL_RANKING_ORDER
+    for text in ("8.1071", "0.0153", "0.0109"):
+        assert text in result_page
+
+    payload = client.get(f"/api/tasks/{task_id}/result").json()
+    assert payload["method"] == "normalize"
+    assert payload["is_consistent"] is True
+    weights = payload["criteria_weights"]
+    assert [f"{weights[code]:.4f}" for code in FULL_CRITERIA] == FULL_WEIGHTS
+    consistency = payload["criteria_consistency"]
+    assert consistency["is_consistent"] is True
+    assert f"{consistency['lambda_max']:.4f}" == "8.1071"
+    assert f"{consistency['consistency_index']:.4f}" == "0.0153"
+    assert f"{consistency['consistency_ratio']:.4f}" == "0.0109"
+    ranking = payload["ranking"]
+    assert [row["rank"] for row in ranking] == [1, 2, 3, 4]
+    assert [row["name"] for row in ranking] == [
+        TITLES["2"],
+        TITLES["1"],
+        TITLES["4"],
+        TITLES["3"],
+    ]
+    assert {row["id"]: f"{row['score']:.4f}" for row in ranking} == FULL_SCORES
+    for row in ranking:
+        contributions = {code: f"{value:.4f}" for code, value in row["contributions"].items()}
+        assert contributions == FULL_CONTRIBUTIONS[row["id"]]
+
+    history = client.get(f"/tasks/{task_id}/history").text
+    for method in ("normalize", "eigenvector", "geometric"):
+        assert f"<td>{method}</td>" in history
+    assert len(re.findall(rf'href="/tasks/{task_id}/history/\d+"', history)) == 3
+
+    scenarios = client.get("/scenarios").text
+    assert FULL_SCENARIO in scenarios
+
+    portfolio_url = f"/api/tasks/{task_id}/portfolio"
+    cases = [
+        (
+            {"budget_rub": 700000, "min_programs": 1, "max_programs": 2},
+            {"1", "4"},
+            "0.5013",
+            680000,
+        ),
+        (
+            {"budget_rub": 800000, "min_programs": 1, "max_programs": 3},
+            {"1", "2"},
+            "0.5549",
+            740000,
+        ),
+        (
+            {"budget_rub": 700000, "min_programs": 1, "max_programs": 2, "mandatory": ["2"]},
+            {"2"},
+            "0.2990",
+            450000,
+        ),
+        (
+            {"budget_rub": 600000, "min_programs": 1, "max_programs": 3},
+            {"1", "3"},
+            "0.4555",
+            550000,
+        ),
+    ]
+    for params, selected_ids, score, cost in cases:
+        solution = client.get(portfolio_url, params=params).json()
+        assert solution["status"] == "optimal"
+        assert {item["id"] for item in solution["selected"]} == selected_ids
+        assert f"{solution['total_score']:.4f}" == score
+        assert solution["total_cost_rub"] == cost
+    portfolio_page = client.get(
+        f"/tasks/{task_id}/portfolio",
+        params={"budget_rub": 700000, "min_programs": 1, "max_programs": 2},
+    ).text
+    assert "0.5013" in portfolio_page
+    assert "680\u00a0000 ₽" in portfolio_page
+    infeasible = client.get(
+        portfolio_url, params={"budget_rub": 100000, "min_programs": 1, "max_programs": 3}
+    ).json()
+    assert infeasible["status"] == "infeasible"
+
+    _calculate(client, task_id, "eigenvector")
+    eigenvector = client.get(f"/api/tasks/{task_id}/result").json()
+    assert {row["id"]: f"{row['score']:.4f}" for row in eigenvector["ranking"]} == {
+        "1": "0.2552",
+        "2": "0.2998",
+        "3": "0.1989",
+        "4": "0.2460",
+    }
+    _calculate(client, task_id, "geometric")
+    geometric = client.get(f"/api/tasks/{task_id}/result").json()
+    assert {row["id"]: f"{row['score']:.4f}" for row in geometric["ranking"]} == {
+        "1": "0.2554",
+        "2": "0.2997",
+        "3": "0.1992",
+        "4": "0.2457",
+    }
+
+
 def test_demo_seed_prepares_ready_task(client: TestClient) -> None:
-    """Флаг --demo (start.bat) сразу создаёт готовую задачу для показа."""
+    """Флаг --demo (start.bat) сразу создаёт готовые задачи для показа."""
     state = client.app.state
     task_id = seed_demo(state.identity, state.catalog, state.tasks, state.portfolio)
     assert seed_demo(state.identity, state.catalog, state.tasks, state.portfolio) == task_id
 
     _login(client)
     tasks_payload = client.get("/api/tasks").json()
-    assert len(tasks_payload) == 1
-    assert tasks_payload[0]["id"] == task_id
-    assert tasks_payload[0]["title"] == "Выбор магистратуры 2027"
-    assert tasks_payload[0]["has_result"] is True
-    assert tasks_payload[0]["winner"] == TITLES["1"]
+    assert len(tasks_payload) == 2
+    by_title = {item["title"]: item for item in tasks_payload}
+    base = by_title["Выбор магистратуры 2027"]
+    assert base["id"] == task_id
+    assert base["has_result"] is True
+    assert base["winner"] == TITLES["1"]
+    full = by_title[FULL_TITLE]
+    assert full["has_result"] is True
+    assert full["winner"] == TITLES["2"]
+    assert full["criteria_count"] == 8
 
     task_page = client.get(f"/tasks/{task_id}").text
     assert "ОС = 0.0079 — согласована" in task_page
@@ -658,6 +877,7 @@ def test_demo_seed_prepares_ready_task(client: TestClient) -> None:
     scenarios = client.get("/scenarios").text
     assert "Поступление 2027" in scenarios
     assert "Выбор магистратуры 2027" in scenarios
+    assert FULL_SCENARIO in scenarios
 
     params = {"budget_rub": 700000, "min_programs": 1, "max_programs": 2}
     portfolio = client.get(f"/api/tasks/{task_id}/portfolio", params=params).json()
