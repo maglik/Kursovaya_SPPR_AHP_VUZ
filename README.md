@@ -83,6 +83,7 @@ python -m mkdocs build --strict # сборка сайта в site/
 - [Постановка задачи](docs/01-postanovka-zadachi.md)
 - [Архитектура](docs/02-arhitektura.md)
 - [Руководство пользователя](docs/03-rukovodstvo-polzovatelya.md)
+- [Тест-кейсы для демонстрации на защите](docs/06-demo-test-cases.md)
 - [REST API](docs/04-api.md)
 - [Оптимизация портфеля (Pyomo / MILO)](docs/05-pyomo-optimization.md)
 - [Справочник API (автосборка из docstrings)](docs/reference/index.md)
